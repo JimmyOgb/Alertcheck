@@ -11,6 +11,7 @@ from fastapi.testclient import TestClient
 
 from app.config import Settings
 from app.main import create_app
+from app.shift import CheckpointFn
 from tests.fakes import FakeExtractor, FakePaystack
 
 
@@ -21,8 +22,10 @@ def make_settings(tmp_path: Path) -> Callable[..., Settings]:
         pin: str | None = "4321",
         show_demo_pin: bool = True,
         require_reference_for_paid: bool = False,
+        client_ip_source: str = "peer",
+        db_name: str = "alertcheck_test.db",
     ) -> Settings:
-        db_path = tmp_path / "alertcheck_test.db"
+        db_path = tmp_path / db_name
         return Settings(
             db_path=db_path,
             attendant_pin=pin,
@@ -34,6 +37,10 @@ def make_settings(tmp_path: Path) -> Callable[..., Settings]:
             gemini_gateway_url=None,
             session_ttl_seconds=43200,
             session_secret_path=tmp_path / ".session_secret",
+            client_ip_source=client_ip_source,
+            attendant_pin_file=None,
+            sprite_env_bin=None,
+            security_probe_path=tmp_path / "security_probe_latest.json",
         )
 
     return _factory
@@ -44,15 +51,24 @@ def make_client(make_settings: Callable[..., Settings]) -> Callable[..., TestCli
     def _factory(
         *,
         txs: list[dict[str, Any]] | None = None,
+        verify_overrides: dict[str, dict[str, Any]] | None = None,
         extractor: Any | None = None,
         pin: str | None = "4321",
         require_reference_for_paid: bool = False,
+        client_ip_source: str = "peer",
+        checkpoint_fn: CheckpointFn | None = None,
         authenticated: bool = True,
+        db_name: str = "alertcheck_test.db",
     ) -> TestClient:
-        settings = make_settings(pin=pin, require_reference_for_paid=require_reference_for_paid)
-        ps = FakePaystack(txs=txs or [])
+        settings = make_settings(
+            pin=pin,
+            require_reference_for_paid=require_reference_for_paid,
+            client_ip_source=client_ip_source,
+            db_name=db_name,
+        )
+        ps = FakePaystack(txs=txs or [], verify_overrides=verify_overrides)
         ext = extractor or FakeExtractor()
-        app = create_app(settings=settings, paystack=ps, extractor=ext)
+        app = create_app(settings=settings, paystack=ps, extractor=ext, checkpoint_fn=checkpoint_fn)
         client = TestClient(app)
         if authenticated and pin:
             resp = client.post("/api/auth/login", json={"pin": pin})

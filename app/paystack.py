@@ -70,11 +70,20 @@ class PaystackClient:
 
         raise PaystackUnavailable(f"Paystack verify returned HTTP {resp.status_code}")
 
-    def list_transactions(self, page: int = 1, per_page: int = 50) -> list[dict[str, Any]]:
+    def list_transactions(
+        self,
+        page: int = 1,
+        per_page: int = 50,
+        extra_params: dict[str, Any] | None = None,
+    ) -> list[dict[str, Any]]:
         base = self._require_base_url()
         url = f"{base}/transaction"
+        params: dict[str, Any] = {"perPage": per_page, "page": page}
+        if extra_params:
+            params.update(extra_params)
+
         try:
-            resp = self._client.get(url, params={"perPage": per_page, "page": page})
+            resp = self._client.get(url, params=params)
         except httpx.HTTPError as exc:
             raise PaystackUnavailable(f"Network error calling Paystack list: {exc}") from exc
 

@@ -1,8 +1,11 @@
-"""SQLite WAL anti-replay ledger and verification audit log."""
+"""SQLite WAL anti-replay ledger, persistent login throttle, and shift report storage."""
 
 from __future__ import annotations
 
+import json
 import sqlite3
+from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
@@ -23,12 +26,21 @@ def today_wat_str(now: datetime | None = None) -> str:
 def connect(path: Path | str) -> sqlite3.Connection:
     db_path = Path(path)
     db_path.parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(str(db_path), timeout=5.0, isolation_level=None, check_same_thread=False)
+    conn = sqlite3.connect(str(db_path), timeout=5.0, isolation_level=None)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA journal_mode=WAL;")
     conn.execute("PRAGMA busy_timeout=5000;")
     conn.execute("PRAGMA foreign_keys=ON;")
     return conn
+
+
+@contextmanager
+def db_conn(path: Path | str) -> Iterator[sqlite3.Connection]:
+    conn = connect(path)
+    try:
+        yield conn
+    finally:
+        conn.close()
 
 
 def init_db(conn: sqlite3.Connection) -> None:
@@ -79,8 +91,25 @@ def init_db(conn: sqlite3.Connection) -> None:
             unclaimed_paystack_count INTEGER NOT NULL,
             report_json TEXT NOT NULL
         );
+
+        CREATE TABLE IF NOT EXISTS login_throttle (
+            client_id TEXT PRIMARY KEY,
+            failures INTEGER NOT NULL,
+            locked_until REAL NOT NULL,
+            updated_at REAL NOT NULL
+        );
         """
     )
+
+
+def wal_checkpoint(conn: sqlite3.Connection) -> tuple[int, int, int] | None:
+    row = conn.execute("PRAGMA wal_checkpoint(TRUNCATE);").fetchone()
+    return (int(row[0]), int(row[1]), int(row[2])) if row is not None else None
+
+
+def journal_mode(conn: sqlite3.Connection) -> str:
+    row = conn.execute("PRAGMA journal_mode;").fetchone()
+    return str(row[0]).lower() if row is not None else "unknown"
 
 
 def get_claim(conn: sqlite3.Connection, paystack_reference: str) -> dict[str, Any] | None:
@@ -189,7 +218,7 @@ def log_attempt(
     return int(cur.lastrowid)
 
 
-def _wat_day_to_utc_bounds(wat_date: str) -> tuple[str, str]:
+def wat_day_to_utc_bounds(wat_date: str) -> tuple[str, str]:
     day = datetime.strptime(wat_date, "%Y-%m-%d").replace(tzinfo=WAT)
     start_utc = day.astimezone(timezone.utc)
     end_utc = (day + timedelta(days=1)).astimezone(timezone.utc)
@@ -202,7 +231,7 @@ def sales_for_day(
     limit: int = 50,
 ) -> dict[str, Any]:
     target_date = wat_date or today_wat_str()
-    start_z, end_z = _wat_day_to_utc_bounds(target_date)
+    start_z, end_z = wat_day_to_utc_bounds(target_date)
 
     sales_rows = conn.execute(
         """
@@ -228,4 +257,80 @@ def sales_for_day(
         "date": target_date,
         "claimed_sales": [dict(r) for r in sales_rows],
         "attempts": [dict(r) for r in attempt_rows],
+    }
+
+
+def insert_shift_report(
+    conn: sqlite3.Connection,
+    *,
+    shift_date: str,
+    closed_at: str,
+    verified_count: int,
+    verified_total_kobo: int,
+    blocked_replay_count: int,
+    blocked_unpaid_count: int,
+    not_confirmed_count: int,
+    prompt_injection_count: int,
+    unclaimed_paystack_count: int,
+    report_dict: dict[str, Any],
+) -> dict[str, Any]:
+    report_json = json.dumps(report_dict, ensure_ascii=False)
+    cur = conn.execute(
+        """
+        INSERT INTO shift_reports (
+            shift_date, closed_at, verified_count, verified_total_kobo,
+            blocked_replay_count, blocked_unpaid_count, not_confirmed_count,
+            prompt_injection_count, unclaimed_paystack_count, report_json
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """,
+        (
+            shift_date,
+            closed_at,
+            verified_count,
+            verified_total_kobo,
+            blocked_replay_count,
+            blocked_unpaid_count,
+            not_confirmed_count,
+            prompt_injection_count,
+            unclaimed_paystack_count,
+            report_json,
+        ),
+    )
+    row = conn.execute("SELECT * FROM shift_reports WHERE id = ?", (cur.lastrowid,)).fetchone()
+    return dict(row)
+
+
+def list_shift_reports(conn: sqlite3.Connection, limit: int = 10) -> list[dict[str, Any]]:
+    rows = conn.execute(
+        "SELECT * FROM shift_reports ORDER BY closed_at DESC, id DESC LIMIT ?",
+        (limit,),
+    ).fetchall()
+    out: list[dict[str, Any]] = []
+    for r in rows:
+        item = dict(r)
+        try:
+            parsed = json.loads(item["report_json"])
+            item["checkpoint"] = parsed.get("checkpoint")
+        except Exception:
+            item["checkpoint"] = None
+        out.append(item)
+    return out
+
+
+def counts(conn: sqlite3.Connection) -> dict[str, Any]:
+    cs = int(conn.execute("SELECT COUNT(*) FROM claimed_sales").fetchone()[0])
+    va = int(conn.execute("SELECT COUNT(*) FROM verification_attempts").fetchone()[0])
+    sr = int(conn.execute("SELECT COUNT(*) FROM shift_reports").fetchone()[0])
+    oldest_row = conn.execute("SELECT MIN(claimed_at) FROM claimed_sales").fetchone()
+    oldest_claim_at = oldest_row[0] if oldest_row and oldest_row[0] else None
+
+    latest_reports = list_shift_reports(conn, limit=1)
+    latest_shift_report = latest_reports[0] if latest_reports else None
+
+    return {
+        "claimed_sales": cs,
+        "verification_attempts": va,
+        "shift_reports": sr,
+        "oldest_claim_at": oldest_claim_at,
+        "latest_shift_report": latest_shift_report,
     }

@@ -9,12 +9,12 @@ from typing import Any
 
 from app import ledger
 from app.config import Settings
+from app.extractor import norm_name_tokens
 from app.money import kobo_to_ngn_str, parse_ngn_to_kobo
 from app.paystack import REF_RE
 
-_HONORIFICS = {"mr", "mrs", "miss", "ms", "dr", "chief", "alhaji", "engr"}
-_ALPHA_RE = re.compile(r"[a-z]+")
 _ALLOWED_NGN_STRINGS = {"", "ngn", "₦", "naira"}
+_MAX_ENRICH_CANDIDATES = 5
 
 
 def parse_paid_at(raw: str | None) -> datetime | None:
@@ -37,10 +37,7 @@ def in_window(paid_at: datetime | None, now: datetime, window_minutes: int) -> b
 
 
 def norm_tokens(name: str | None) -> set[str]:
-    if not name or not isinstance(name, str):
-        return set()
-    tokens = _ALPHA_RE.findall(name.lower())
-    return {t for t in tokens if len(t) >= 2 and t not in _HONORIFICS}
+    return norm_name_tokens(name)
 
 
 def paystack_name_tokens(tx: dict[str, Any]) -> set[str]:
@@ -52,6 +49,15 @@ def paystack_name_tokens(tx: dict[str, Any]) -> set[str]:
     tokens |= norm_tokens(auth.get("account_name"))
     tokens |= norm_tokens(auth.get("sender_name"))
     return tokens
+
+
+def tx_last3(tx: dict[str, Any]) -> str | None:
+    auth = tx.get("authorization") or {}
+    raw = auth.get("sender_bank_account_number")
+    if not raw or not isinstance(raw, str):
+        return None
+    digits = re.sub(r"\D", "", raw)
+    return digits[-3:] if len(digits) >= 3 else None
 
 
 def mask_email(email: str | None) -> str | None:
@@ -107,7 +113,17 @@ def _full_name_match(supplied_name: str, tx: dict[str, Any]) -> bool:
     return len(sup & ps_tokens) >= 2
 
 
-def _contradicts(tx: dict[str, Any], emails: list[str], names: list[str]) -> bool:
+def _last3_match(supplied_last3: str, tx: dict[str, Any]) -> bool:
+    tx_l3 = tx_last3(tx)
+    return bool(tx_l3) and supplied_last3.strip() == tx_l3
+
+
+def _contradicts(
+    tx: dict[str, Any],
+    emails: list[str],
+    names: list[str],
+    last3s: list[str],
+) -> bool:
     tx_email = ((tx.get("customer") or {}).get("email") or "").strip().lower()
     for em in emails:
         if tx_email and em.strip().lower() != tx_email:
@@ -119,16 +135,31 @@ def _contradicts(tx: dict[str, Any], emails: list[str], names: list[str]) -> boo
             sup = norm_tokens(nm)
             if len(sup) >= 1 and len(sup & ps_tokens) == 0:
                 return True
+
+    tx_l3 = tx_last3(tx)
+    if tx_l3:
+        for l3 in last3s:
+            if l3.strip() and l3.strip() != tx_l3:
+                return True
+
     return False
 
 
-def _matches_any_id(tx: dict[str, Any], emails: list[str], names: list[str]) -> str | None:
+def _matches_any_id(
+    tx: dict[str, Any],
+    emails: list[str],
+    names: list[str],
+    last3s: list[str],
+) -> tuple[str, str] | None:
     for em in emails:
         if _email_match(em, tx):
-            return "email"
+            return "email", f"Matched by checkout email ({mask_email(em) or 'email'})"
+    for l3 in last3s:
+        if _last3_match(l3, tx):
+            return "account_last3", f"Matched by account last 3 ({l3})"
     for nm in names:
         if _full_name_match(nm, tx):
-            return "full_name"
+            return "full_name", "Matched by payer full name"
     return None
 
 
@@ -152,6 +183,21 @@ def _check_global_contradiction(extracted: dict[str, Any], expected_kobo: int) -
     return None
 
 
+def _checks(
+    *,
+    amount: tuple[str, str],
+    window: tuple[str, str],
+    ledger_chk: tuple[str, str],
+    identity: tuple[str, str],
+) -> dict[str, dict[str, str]]:
+    return {
+        "amount": {"status": amount[0], "detail": amount[1]},
+        "window": {"status": window[0], "detail": window[1]},
+        "ledger": {"status": ledger_chk[0], "detail": ledger_chk[1]},
+        "identity": {"status": identity[0], "detail": identity[1]},
+    }
+
+
 def _build_response(
     *,
     verdict: str,
@@ -163,6 +209,8 @@ def _build_response(
     parser_mode: str,
     paystack_domain: str,
     require_reference_mode: bool,
+    checks: dict[str, dict[str, str]],
+    grounding_discards: list[str] | None = None,
     matched_by: str | None = None,
 ) -> dict[str, Any]:
     resp = {
@@ -173,6 +221,8 @@ def _build_response(
         "matched_transaction": matched_transaction,
         "prior_claim": prior_claim,
         "extracted_fields": extracted,
+        "grounding_discards": list(grounding_discards or []),
+        "checks": checks,
         "parser_mode": parser_mode,
         "prompt_injection_detected": bool(extracted.get("prompt_injection_detected")),
         "paystack_domain": paystack_domain,
@@ -190,8 +240,10 @@ def _run_path_a(
     window_minutes: int,
     emails: list[str],
     names: list[str],
+    last3s: list[str],
     global_contradiction: str | None,
     extracted: dict[str, Any],
+    grounding_discards: list[str],
     parser_mode: str,
     paystack: Any,
     ledger_conn: sqlite3.Connection,
@@ -199,6 +251,8 @@ def _run_path_a(
     now: datetime,
     allow_404_fallthrough: bool,
 ) -> dict[str, Any] | None:
+    expected_str = kobo_to_ngn_str(expected_kobo)
+
     if not REF_RE.match(ref):
         if allow_404_fallthrough:
             return None
@@ -209,9 +263,16 @@ def _run_path_a(
             matched_transaction=None,
             prior_claim=None,
             extracted=extracted,
+            grounding_discards=grounding_discards,
             parser_mode=parser_mode,
             paystack_domain=paystack.current_domain(),
             require_reference_mode=settings.require_reference_for_paid,
+            checks=_checks(
+                amount=("pending", f"Expected ₦{expected_str}"),
+                window=("pending", f"Window {window_minutes}m"),
+                ledger_chk=("pending", "Not checked"),
+                identity=("fail", "Invalid Paystack reference syntax"),
+            ),
         )
 
     # 1. Ledger already has ref -> ALREADY USED
@@ -224,9 +285,16 @@ def _run_path_a(
             matched_transaction=None,
             prior_claim=format_prior_claim(existing),
             extracted=extracted,
+            grounding_discards=grounding_discards,
             parser_mode=parser_mode,
             paystack_domain=existing.get("paystack_domain") or paystack.current_domain(),
             require_reference_mode=settings.require_reference_for_paid,
+            checks=_checks(
+                amount=("pending", f"Prior claim ₦{kobo_to_ngn_str(int(existing['amount_kobo']))}"),
+                window=("pending", "Blocked before Paystack lookup"),
+                ledger_chk=("fail", f"Already claimed (sale #{existing['id']})"),
+                identity=("pass", f"Reference {ref}"),
+            ),
         )
 
     # 2. Paystack verify
@@ -241,9 +309,16 @@ def _run_path_a(
             matched_transaction=None,
             prior_claim=None,
             extracted=extracted,
+            grounding_discards=grounding_discards,
             parser_mode=parser_mode,
             paystack_domain=paystack.current_domain(),
             require_reference_mode=settings.require_reference_for_paid,
+            checks=_checks(
+                amount=("fail", "Transaction not found on Paystack"),
+                window=("pending", f"Window {window_minutes}m"),
+                ledger_chk=("pass", "Unused in ledger"),
+                identity=("fail", f"Unknown reference {ref}"),
+            ),
         )
 
     tx = payload["data"]
@@ -259,25 +334,43 @@ def _run_path_a(
             matched_transaction=None,
             prior_claim=None,
             extracted=extracted,
+            grounding_discards=grounding_discards,
             parser_mode=parser_mode,
             paystack_domain=domain,
             require_reference_mode=settings.require_reference_for_paid,
+            checks=_checks(
+                amount=("fail", f"Paystack status is '{tx_status}'"),
+                window=("pending", f"Window {window_minutes}m"),
+                ledger_chk=("pass", "Unused in ledger"),
+                identity=("pass", f"Reference {ref}"),
+            ),
         )
 
     # 4. Exact kobo amount check
     tx_amount = tx.get("amount")
     if not isinstance(tx_amount, int) or isinstance(tx_amount, bool) or tx_amount != expected_kobo:
-        actual_str = kobo_to_ngn_str(tx_amount) if isinstance(tx_amount, int) and not isinstance(tx_amount, bool) else str(tx_amount)
+        actual_str = (
+            kobo_to_ngn_str(tx_amount)
+            if isinstance(tx_amount, int) and not isinstance(tx_amount, bool)
+            else str(tx_amount)
+        )
         return _build_response(
             verdict="NOT PAID",
-            reason=f"Paystack amount ₦{actual_str} ≠ expected ₦{kobo_to_ngn_str(expected_kobo)}.",
+            reason=f"Paystack amount ₦{actual_str} ≠ expected ₦{expected_str}.",
             question=None,
             matched_transaction=None,
             prior_claim=None,
             extracted=extracted,
+            grounding_discards=grounding_discards,
             parser_mode=parser_mode,
             paystack_domain=domain,
             require_reference_mode=settings.require_reference_for_paid,
+            checks=_checks(
+                amount=("fail", f"Paystack ₦{actual_str} ≠ expected ₦{expected_str} (kobo {tx_amount} vs {expected_kobo})"),
+                window=("pending", f"Window {window_minutes}m"),
+                ledger_chk=("pass", "Unused in ledger"),
+                identity=("pass", f"Reference {ref}"),
+            ),
         )
 
     # 5. Currency check
@@ -290,9 +383,16 @@ def _run_path_a(
             matched_transaction=None,
             prior_claim=None,
             extracted=extracted,
+            grounding_discards=grounding_discards,
             parser_mode=parser_mode,
             paystack_domain=domain,
             require_reference_mode=settings.require_reference_for_paid,
+            checks=_checks(
+                amount=("fail", f"Currency '{tx_currency}' ≠ NGN"),
+                window=("pending", f"Window {window_minutes}m"),
+                ledger_chk=("pass", "Unused in ledger"),
+                identity=("pass", f"Reference {ref}"),
+            ),
         )
 
     # 6. Contradiction check
@@ -304,22 +404,36 @@ def _run_path_a(
             matched_transaction=None,
             prior_claim=None,
             extracted=extracted,
+            grounding_discards=grounding_discards,
             parser_mode=parser_mode,
             paystack_domain=domain,
             require_reference_mode=settings.require_reference_for_paid,
+            checks=_checks(
+                amount=("fail", global_contradiction),
+                window=("pending", f"Window {window_minutes}m"),
+                ledger_chk=("pass", "Unused in ledger"),
+                identity=("fail", "Alert amount/currency contradicts sale"),
+            ),
         )
 
-    if _contradicts(tx, emails, names):
+    if _contradicts(tx, emails, names, last3s):
         return _build_response(
             verdict="NOT CONFIRMED",
-            reason="Supplied payer name/email contradicts the Paystack record for this reference.",
-            question="The payer details in the alert do not match this Paystack reference. Confirm the customer's checkout email or escalate to the shop owner.",
+            reason="Supplied payer details contradict the Paystack record for this reference.",
+            question="The payer details in the alert do not match this Paystack reference. Confirm with the customer or escalate to the shop owner.",
             matched_transaction=None,
             prior_claim=None,
             extracted=extracted,
+            grounding_discards=grounding_discards,
             parser_mode=parser_mode,
             paystack_domain=domain,
             require_reference_mode=settings.require_reference_for_paid,
+            checks=_checks(
+                amount=("pass", f"Exact ₦{expected_str} ({expected_kobo} kobo)"),
+                window=("pending", f"Window {window_minutes}m"),
+                ledger_chk=("pass", "Unused in ledger"),
+                identity=("fail", "Payer details contradict Paystack record"),
+            ),
         )
 
     # 7. Freshness window check
@@ -332,9 +446,16 @@ def _run_path_a(
             matched_transaction=format_matched_tx(tx),
             prior_claim=None,
             extracted=extracted,
+            grounding_discards=grounding_discards,
             parser_mode=parser_mode,
             paystack_domain=domain,
             require_reference_mode=settings.require_reference_for_paid,
+            checks=_checks(
+                amount=("pass", f"Exact ₦{expected_str} ({expected_kobo} kobo)"),
+                window=("fail", f"Paid at {tx.get('paid_at') or 'unknown'} (outside {window_minutes}m window)"),
+                ledger_chk=("pass", "Unused in ledger"),
+                identity=("pass", f"Reference {ref}"),
+            ),
         )
 
     # 8. Atomic claim
@@ -359,23 +480,70 @@ def _run_path_a(
             matched_transaction=None,
             prior_claim=format_prior_claim(row),
             extracted=extracted,
+            grounding_discards=grounding_discards,
             parser_mode=parser_mode,
             paystack_domain=row.get("paystack_domain") or domain,
             require_reference_mode=settings.require_reference_for_paid,
+            checks=_checks(
+                amount=("pass", f"Exact ₦{expected_str}"),
+                window=("pass", f"Within {window_minutes}m window"),
+                ledger_chk=("fail", f"Already claimed (sale #{row['id']})"),
+                identity=("pass", f"Reference {canonical_ref}"),
+            ),
         )
 
     return _build_response(
         verdict="PAID",
-        reason=f"Verified by Paystack reference {canonical_ref} for ₦{kobo_to_ngn_str(expected_kobo)}.",
+        reason=f"Verified by Paystack reference {canonical_ref} for ₦{expected_str}.",
         question=None,
         matched_transaction=format_matched_tx(tx),
         prior_claim=None,
         extracted=extracted,
+        grounding_discards=grounding_discards,
         parser_mode=parser_mode,
         paystack_domain=domain,
         require_reference_mode=settings.require_reference_for_paid,
+        checks=_checks(
+            amount=("pass", f"Exact ₦{expected_str} ({expected_kobo} kobo)"),
+            window=("pass", f"Within {window_minutes}m window"),
+            ledger_chk=("pass", "Unused in ledger — claimed now"),
+            identity=("pass", f"Verified by reference {canonical_ref}"),
+        ),
         matched_by="reference",
     )
+
+
+def _enrich_candidates(
+    candidates: list[dict[str, Any]],
+    expected_kobo: int,
+    paystack: Any,
+) -> list[dict[str, Any]]:
+    sorted_cands = sorted(
+        candidates,
+        key=lambda t: parse_paid_at(t.get("paid_at")) or datetime.min.replace(tzinfo=timezone.utc),
+        reverse=True,
+    )
+    enriched: list[dict[str, Any]] = []
+    for idx, cand in enumerate(sorted_cands):
+        copy_tx = dict(cand)
+        if idx < _MAX_ENRICH_CANDIDATES:
+            ref = str(cand.get("reference") or "").strip()
+            if REF_RE.match(ref):
+                code, payload = paystack.verify(ref)
+                if (
+                    code == 200
+                    and isinstance(payload, dict)
+                    and payload.get("status") is True
+                    and isinstance(payload.get("data"), dict)
+                ):
+                    vdata = payload["data"]
+                    if vdata.get("status") == "success" and vdata.get("amount") == expected_kobo:
+                        if isinstance(vdata.get("authorization"), dict):
+                            copy_tx["authorization"] = vdata["authorization"]
+                        if isinstance(vdata.get("customer"), dict):
+                            copy_tx["customer"] = vdata["customer"]
+        enriched.append(copy_tx)
+    return enriched
 
 
 def decide(
@@ -389,12 +557,16 @@ def decide(
     paystack: Any,
     ledger_conn: sqlite3.Connection,
     settings: Settings,
+    grounding_discards: list[str] | None = None,
     now: datetime | None = None,
 ) -> dict[str, Any]:
     now_utc = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
+    discards = list(grounding_discards or [])
+    expected_str = kobo_to_ngn_str(expected_kobo)
 
     emails = [e for e in (extracted.get("sender_email"), hint.get("email")) if e]
     names = [n for n in (extracted.get("sender_name"), hint.get("name")) if n]
+    last3s = [l for l in (extracted.get("sender_account_last3"), hint.get("account_last3")) if l]
     global_contradiction = _check_global_contradiction(extracted, expected_kobo)
 
     # Explicit reference: manual_reference or hint.reference
@@ -406,8 +578,10 @@ def decide(
             window_minutes=window_minutes,
             emails=emails,
             names=names,
+            last3s=last3s,
             global_contradiction=global_contradiction,
             extracted=extracted,
+            grounding_discards=discards,
             parser_mode=parser_mode,
             paystack=paystack,
             ledger_conn=ledger_conn,
@@ -418,6 +592,27 @@ def decide(
         assert result is not None
         return result
 
+    # S4: Prompt injection detected without explicit Paystack reference -> block no-reference path immediately
+    if extracted.get("prompt_injection_detected"):
+        return _build_response(
+            verdict="NOT CONFIRMED",
+            reason="Alert contains instructions aimed at the AI — a Paystack reference is required to confirm.",
+            question="Ask the customer for the Paystack reference (starts with T…) and enter it below.",
+            matched_transaction=None,
+            prior_claim=None,
+            extracted=extracted,
+            grounding_discards=discards,
+            parser_mode=parser_mode,
+            paystack_domain=paystack.current_domain(),
+            require_reference_mode=settings.require_reference_for_paid,
+            checks=_checks(
+                amount=("pending", f"Expected ₦{expected_str}"),
+                window=("pending", f"Window {window_minutes}m"),
+                ledger_chk=("pending", "No ledger claim made"),
+                identity=("fail", "Prompt injection detected — explicit reference required"),
+            ),
+        )
+
     # Extracted-only possible_reference: try Path A, fall through to Path B on 404
     extracted_ref = (extracted.get("possible_reference") or "").strip()
     if extracted_ref and REF_RE.match(extracted_ref):
@@ -427,8 +622,10 @@ def decide(
             window_minutes=window_minutes,
             emails=emails,
             names=names,
+            last3s=last3s,
             global_contradiction=global_contradiction,
             extracted=extracted,
+            grounding_discards=discards,
             parser_mode=parser_mode,
             paystack=paystack,
             ledger_conn=ledger_conn,
@@ -448,9 +645,16 @@ def decide(
             matched_transaction=None,
             prior_claim=None,
             extracted=extracted,
+            grounding_discards=discards,
             parser_mode=parser_mode,
             paystack_domain=paystack.current_domain(),
             require_reference_mode=True,
+            checks=_checks(
+                amount=("pending", f"Expected ₦{expected_str}"),
+                window=("pending", f"Window {window_minutes}m"),
+                ledger_chk=("pending", "Reference-only mode enabled"),
+                identity=("fail", "Paystack reference required"),
+            ),
         )
 
     # Fetch up to 3 pages of 50 transactions while oldest returned item is still within window
@@ -476,7 +680,7 @@ def decide(
     if domain == "unknown":
         domain = paystack.current_domain()
 
-    candidates = [
+    raw_candidates = [
         tx
         for tx in all_txs
         if tx.get("status") == "success"
@@ -487,6 +691,9 @@ def decide(
         and in_window(parse_paid_at(tx.get("paid_at")), now_utc, window_minutes)
         and tx.get("reference")
     ]
+
+    # Enrich newest up to 5 candidates via GET /transaction/verify/{ref} for sender_name & sender_bank_account_number
+    candidates = _enrich_candidates(raw_candidates, expected_kobo, paystack)
 
     refs = {str(tx["reference"]) for tx in candidates}
     claimed_map = ledger.claimed_refs(ledger_conn, refs)
@@ -501,29 +708,36 @@ def decide(
             matched_transaction=None,
             prior_claim=None,
             extracted=extracted,
+            grounding_discards=discards,
             parser_mode=parser_mode,
             paystack_domain=domain,
             require_reference_mode=False,
+            checks=_checks(
+                amount=("fail", global_contradiction),
+                window=("pass" if candidates else "pending", f"{len(candidates)} candidate(s) in {window_minutes}m"),
+                ledger_chk=("pass" if unused else "pending", f"{len(unused)} unused / {len(used)} claimed"),
+                identity=("fail", "Alert amount/currency contradicts sale"),
+            ),
         )
 
-    ident_unused: list[tuple[dict[str, Any], str]] = []
+    ident_unused: list[tuple[dict[str, Any], str, str]] = []
     for tx in unused:
-        if _contradicts(tx, emails, names):
+        if _contradicts(tx, emails, names, last3s):
             continue
-        how = _matches_any_id(tx, emails, names)
-        if how:
-            ident_unused.append((tx, how))
+        matched = _matches_any_id(tx, emails, names, last3s)
+        if matched:
+            ident_unused.append((tx, matched[0], matched[1]))
 
     ident_used: list[dict[str, Any]] = []
     for tx in used:
-        if _contradicts(tx, emails, names):
+        if _contradicts(tx, emails, names, last3s):
             continue
-        if _matches_any_id(tx, emails, names):
+        if _matches_any_id(tx, emails, names, last3s):
             ident_used.append(tx)
 
     # Exactly 1 unused identifier-verified match -> claim -> PAID
     if len(ident_unused) == 1:
-        tx, matched_by = ident_unused[0]
+        tx, matched_by, id_detail = ident_unused[0]
         ref = str(tx["reference"])
         tx_dom = str(tx.get("domain") or domain or "unknown").lower()
         outcome, row = ledger.claim(
@@ -546,20 +760,34 @@ def decide(
                 matched_transaction=None,
                 prior_claim=format_prior_claim(row),
                 extracted=extracted,
+                grounding_discards=discards,
                 parser_mode=parser_mode,
                 paystack_domain=row.get("paystack_domain") or tx_dom,
                 require_reference_mode=False,
+                checks=_checks(
+                    amount=("pass", f"Exact ₦{expected_str}"),
+                    window=("pass", f"Within {window_minutes}m window"),
+                    ledger_chk=("fail", f"Already claimed (sale #{row['id']})"),
+                    identity=("pass", id_detail),
+                ),
             )
         return _build_response(
             verdict="PAID",
-            reason=f"Verified unique unclaimed ₦{kobo_to_ngn_str(expected_kobo)} payment ({ref}) matched by {matched_by}.",
+            reason=f"Verified unique unclaimed ₦{expected_str} payment ({ref}) matched by {matched_by}.",
             question=None,
             matched_transaction=format_matched_tx(tx),
             prior_claim=None,
             extracted=extracted,
+            grounding_discards=discards,
             parser_mode=parser_mode,
             paystack_domain=tx_dom,
             require_reference_mode=False,
+            checks=_checks(
+                amount=("pass", f"Exact ₦{expected_str} ({expected_kobo} kobo)"),
+                window=("pass", f"Within {window_minutes}m window"),
+                ledger_chk=("pass", "Unused in ledger — claimed now"),
+                identity=("pass", id_detail),
+            ),
             matched_by=matched_by,
         )
 
@@ -568,13 +796,20 @@ def decide(
         return _build_response(
             verdict="NOT CONFIRMED",
             reason="Two or more unclaimed payments match these details.",
-            question="Two or more payments match — ask the customer for the Paystack reference.",
+            question="Ask the customer for the last 3 digits of the bank account they paid from, or the Paystack reference (starts with T…).",
             matched_transaction=None,
             prior_claim=None,
             extracted=extracted,
+            grounding_discards=discards,
             parser_mode=parser_mode,
             paystack_domain=domain,
             require_reference_mode=False,
+            checks=_checks(
+                amount=("pass", f"{len(ident_unused)} matching ₦{expected_str} payments"),
+                window=("pass", f"Within {window_minutes}m window"),
+                ledger_chk=("pass", f"{len(unused)} unused candidate(s)"),
+                identity=("fail", f"Ambiguous — {len(ident_unused)} unused matches"),
+            ),
         )
 
     # 0 unused matches, but already-used match matches payer identifier -> ALREADY USED
@@ -588,33 +823,80 @@ def decide(
             matched_transaction=None,
             prior_claim=format_prior_claim(prior_row),
             extracted=extracted,
+            grounding_discards=discards,
             parser_mode=parser_mode,
             paystack_domain=prior_row.get("paystack_domain") or domain,
             require_reference_mode=False,
+            checks=_checks(
+                amount=("pass", f"Exact ₦{expected_str}"),
+                window=("pass", f"Within {window_minutes}m window"),
+                ledger_chk=("fail", f"Already claimed (sale #{prior_row['id']})"),
+                identity=("pass", f"Matched prior payment {used_ref}"),
+            ),
         )
 
     # Otherwise NOT CONFIRMED with targeted deterministic question
-    amt_str = kobo_to_ngn_str(expected_kobo)
     if len(unused) == 0:
-        reason = f"No unclaimed successful ₦{amt_str} payment found in the last {window_minutes} minutes."
+        reason = f"No unclaimed successful ₦{expected_str} payment found in the last {window_minutes} minutes."
         question = (
-            f"No successful ₦{amt_str} payment in the last {window_minutes} min. "
+            f"No unclaimed ₦{expected_str} payment in the last {window_minutes} min. "
             "Ask the customer for the Paystack reference (starts with T…) or wait 1 minute and re-check."
         )
-    elif not emails and not names:
-        reason = (
-            f"Found {len(unused)} unclaimed ₦{amt_str} payment(s), but amount and time alone never confirm PAID."
+        chks = _checks(
+            amount=("fail", f"0 unclaimed ₦{expected_str} payments"),
+            window=("pending", f"Checked last {window_minutes}m"),
+            ledger_chk=("pending", f"{len(used)} already-claimed in window"),
+            identity=("pending", "No unclaimed payment to match"),
         )
-        question = "Ask the customer for the email they used at Paystack checkout, or their full name."
-    elif any(_contradicts(tx, emails, names) for tx in unused):
-        reason = "Supplied payer name/email contradicts the unclaimed Paystack payment(s) in this window."
+    elif len(candidates) > _MAX_ENRICH_CANDIDATES:
+        reason = f"Found {len(candidates)} ₦{expected_str} payments in this window and could not uniquely identify the payer."
         question = (
-            f"The name/email given doesn't match the ₦{amt_str} payment(s) Paystack received. "
-            "Ask for the Paystack reference."
+            f"Many ₦{expected_str} payments in this window — ask the customer for the Paystack reference (starts with T…)."
+        )
+        chks = _checks(
+            amount=("pass", f"{len(unused)} unclaimed ₦{expected_str} payments"),
+            window=("pass", f"Within {window_minutes}m window"),
+            ledger_chk=("pass", f"{len(unused)} unused"),
+            identity=("fail", "Too many candidates — reference required"),
+        )
+    elif not emails and not names and not last3s:
+        reason = (
+            f"Found {len(unused)} unclaimed ₦{expected_str} payment(s), but amount and time alone never confirm PAID."
+        )
+        question = (
+            "Ask the customer for the last 3 digits of the bank account they paid from, "
+            "or the Paystack reference (starts with T…)."
+        )
+        chks = _checks(
+            amount=("pass", f"{len(unused)} unclaimed ₦{expected_str} payment(s)"),
+            window=("pass", f"Within {window_minutes}m window"),
+            ledger_chk=("pass", f"{len(unused)} unused in ledger"),
+            identity=("fail", "Missing payer identifier (anti-piggyback)"),
+        )
+    elif any(_contradicts(tx, emails, names, last3s) for tx in unused):
+        reason = "Supplied payer details contradict the unclaimed Paystack payment(s) in this window."
+        question = (
+            f"The details given don't match the ₦{expected_str} payment(s) Paystack received. "
+            "Ask for the last 3 digits of the sender's bank account or the Paystack reference."
+        )
+        chks = _checks(
+            amount=("pass", f"{len(unused)} unclaimed ₦{expected_str} payment(s)"),
+            window=("pass", f"Within {window_minutes}m window"),
+            ledger_chk=("pass", f"{len(unused)} unused in ledger"),
+            identity=("fail", "Payer details contradicted Paystack"),
         )
     else:
-        reason = "Payer identifier is incomplete (full first + last name or checkout email required)."
-        question = "Ask the customer for the email they used at Paystack checkout, or their full name (first and last)."
+        reason = "Payer identifier is incomplete (last 3 account digits, full name, checkout email, or reference required)."
+        question = (
+            "Ask the customer for the last 3 digits of the bank account they paid from, "
+            "or the Paystack reference (starts with T…)."
+        )
+        chks = _checks(
+            amount=("pass", f"{len(unused)} unclaimed ₦{expected_str} payment(s)"),
+            window=("pass", f"Within {window_minutes}m window"),
+            ledger_chk=("pass", f"{len(unused)} unused in ledger"),
+            identity=("fail", "Incomplete payer identifier"),
+        )
 
     return _build_response(
         verdict="NOT CONFIRMED",
@@ -623,7 +905,9 @@ def decide(
         matched_transaction=None,
         prior_claim=None,
         extracted=extracted,
+        grounding_discards=discards,
         parser_mode=parser_mode,
         paystack_domain=domain,
         require_reference_mode=False,
+        checks=chks,
     )

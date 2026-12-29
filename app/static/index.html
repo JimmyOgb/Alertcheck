@@ -3,147 +3,393 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>AlertCheck — Payment Verifier</title>
+  <title>AlertCheck — Verify the transfer, not the screenshot</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
-  <div id="login-view" class="shell hidden">
-    <div class="card login-card">
-      <div class="brand-row">
-        <h1>AlertCheck</h1>
-        <span id="login-domain-badge" class="badge badge-unknown">CHECKING…</span>
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="header-left">
+        <span class="wordmark">AlertCheck</span>
+        <span id="header-domain-badge" class="badge badge-unknown">CHECKING</span>
+        <span class="gateway-pill">Zero-Key Gateway</span>
       </div>
-      <p class="subtitle">A fake screenshot can't fool it. Enter your attendant PIN to verify Paystack transfers directly against the ledger.</p>
-
-      <div id="demo-pin-banner" class="demo-banner hidden">
-        <strong>Test Mode Demo PIN:</strong> <code id="demo-pin-value"></code>
+      <div class="header-right">
+        <button id="lock-btn" type="button" class="btn-icon hidden" aria-label="Lock counter">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+          </svg>
+          <span>Lock</span>
+        </button>
       </div>
-
-      <form id="login-form" autocomplete="off">
-        <label for="pin-input" class="field-label">Attendant PIN</label>
-        <input
-          id="pin-input"
-          name="pin"
-          type="password"
-          inputmode="numeric"
-          pattern="[0-9]*"
-          maxlength="12"
-          placeholder="Enter PIN"
-          required
-          class="input input-lg"
-        />
-        <div id="login-error" class="form-error hidden" role="alert"></div>
-        <button id="login-btn" type="submit" class="btn btn-primary btn-full">Unlock Counter</button>
-      </form>
-      <p class="trust-note">Zero Paystack secret keys stored in this app — verified via Fly.io Sprites 2 gateway.</p>
     </div>
-  </div>
+  </header>
 
-  <div id="app-view" class="shell hidden">
-    <header class="topbar">
-      <div class="topbar-left">
-        <span class="logo">AlertCheck</span>
-        <span id="app-domain-badge" class="badge badge-unknown">UNKNOWN</span>
-        <span class="pill">Zero-Key Gateway</span>
+  <!-- Landing / Unlock View -->
+  <main id="landing-view" class="page-shell hidden">
+    <section class="landing-grid">
+      <div class="hero-col">
+        <p class="eyebrow">FLY.IO SPRITES 2 · PAYSTACK COUNTER VERIFIER</p>
+        <h1 class="hero-title">Verify the transfer,<br /><em>not the screenshot.</em></h1>
+        <p class="hero-copy">
+          Shop attendants paste the customer's bank alert and enter the expected sale amount.
+          AlertCheck queries Paystack directly through a zero-key gateway and locks each payment in an anti-replay ledger — a fake alert or a reused receipt can't pass.
+        </p>
+
+        <div class="proof-strip" aria-label="Live runtime security proof">
+          <div class="proof-stat">
+            <span id="strip-keys" class="stat-value mono">—</span>
+            <span class="stat-label">Paystack keys inside Sprite</span>
+          </div>
+          <div class="proof-stat">
+            <span id="strip-write" class="stat-value mono">—</span>
+            <span class="stat-label">Upstream write probe status</span>
+          </div>
+          <div class="proof-stat">
+            <span id="strip-ledger" class="stat-value mono">—</span>
+            <span id="strip-ledger-sub" class="stat-label">SQLite WAL + Shift Checkpoints</span>
+          </div>
+        </div>
       </div>
-      <button id="lock-btn" type="button" class="btn btn-ghost btn-sm">Lock</button>
-    </header>
 
-    <main class="main-stack">
-      <section class="card">
-        <form id="verify-form" autocomplete="off">
-          <div class="field-group">
-            <label for="amount-input" class="field-label">Expected Amount (₦)</label>
-            <div class="currency-wrap">
-              <span class="currency-prefix">₦</span>
-              <input
-                id="amount-input"
-                name="expected_amount_ngn"
-                type="text"
-                inputmode="decimal"
-                placeholder="5,000.00"
-                required
-                class="input input-amount"
-              />
-            </div>
+      <div class="unlock-col">
+        <div class="card unlock-card">
+          <p class="eyebrow">COUNTER ACCESS</p>
+          <h2 class="card-heading">Unlock Attendant Verifier</h2>
+          <p class="card-sub">
+            Staff verify incoming transfers without ever seeing your Paystack login or secret key.
+          </p>
+
+          <div id="demo-pin-banner" class="demo-banner hidden">
+            <span class="demo-label">TEST MODE DEMO PIN</span>
+            <code id="demo-pin-value" class="mono"></code>
+            <span class="demo-note">Pre-filled for Test Mode judging only.</span>
           </div>
 
-          <div class="field-group">
-            <span class="field-label">Payment Window</span>
-            <div class="segmented" role="radiogroup" aria-label="Payment window">
-              <button type="button" class="seg-btn" data-window="15">15m</button>
-              <button type="button" class="seg-btn active" data-window="30">30m</button>
-              <button type="button" class="seg-btn" data-window="60">60m</button>
-              <button type="button" class="seg-btn" data-window="1440">24h</button>
-            </div>
-          </div>
-
-          <div class="field-group">
-            <label for="alert-input" class="field-label">Paste Customer Alert (SMS / WhatsApp)</label>
-            <textarea
-              id="alert-input"
-              name="raw_alert_text"
-              rows="3"
-              placeholder="e.g. Credit alert ₦5,000 from Ada Obi..."
-              class="input textarea"
-            ></textarea>
-          </div>
-
-          <div class="field-group">
-            <label for="ref-input" class="field-label">Paystack Reference <span class="muted">(optional, strongest check)</span></label>
+          <form id="login-form" autocomplete="off">
+            <label for="pin-input" class="field-label">Attendant PIN</label>
             <input
-              id="ref-input"
-              name="manual_reference"
-              type="text"
-              placeholder="e.g. T843408259044881"
-              class="input"
+              id="pin-input"
+              name="pin"
+              type="password"
+              inputmode="numeric"
+              pattern="[0-9]*"
+              maxlength="12"
+              placeholder="Enter counter PIN"
+              required
+              class="input input-pin mono"
             />
-          </div>
+            <div id="login-error" class="form-error hidden" role="alert"></div>
+            <button id="login-btn" type="submit" class="btn btn-pill btn-full">Unlock Counter</button>
+          </form>
 
-          <div id="verify-form-error" class="form-error hidden" role="alert"></div>
-
-          <div class="cta-row">
-            <button id="check-btn" type="submit" class="btn btn-primary btn-full">Check Payment</button>
-            <button id="clear-btn" type="button" class="btn btn-secondary">Clear</button>
-          </div>
-        </form>
-      </section>
-
-      <section id="result-section" class="result-banner hidden" aria-live="polite">
-        <div class="result-head">
-          <span id="result-verdict" class="verdict-title"></span>
-          <span id="result-parser" class="parser-pill"></span>
+          <p class="honest-foot">
+            Covers Paystack-routed payments (Payment Pages, Pay with Transfer, Dedicated Virtual Accounts).
+            Deterministic Python rules decide <strong>PAID</strong> — never the AI.
+          </p>
         </div>
-        <div id="injection-badge" class="injection-badge hidden">
-          Prompt injection ignored — verdict decided strictly by Paystack + ledger.
-        </div>
-        <p id="result-reason" class="result-reason"></p>
-        <div id="result-details" class="result-details hidden"></div>
+      </div>
+    </section>
+  </main>
 
-        <div id="followup-box" class="followup-box hidden">
-          <p id="followup-question" class="followup-question"></p>
-          <div class="followup-row">
-            <input
-              id="followup-input"
-              type="text"
-              placeholder="Sender email, full name, or Paystack ref"
-              class="input"
-            />
-            <button id="recheck-btn" type="button" class="btn btn-dark">Re-check</button>
+  <!-- Authenticated Counter App View -->
+  <main id="app-view" class="page-shell hidden">
+    <nav class="tab-bar" role="tablist" aria-label="Workspace views">
+      <button id="tab-verify-btn" type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="verify">
+        Verify Payment
+      </button>
+      <button id="tab-shift-btn" type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="shift">
+        Shift Report
+      </button>
+    </nav>
+
+    <!-- TAB 1: VERIFY -->
+    <section id="tab-verify" class="tab-panel">
+      <div id="try-live-bar" class="try-bar hidden">
+        <div class="try-bar-head">
+          <span class="eyebrow">TEST MODE · TRY IT LIVE (ZERO MOCKS)</span>
+          <a href="https://paystack.shop/pay/stsrdlh9fa" target="_blank" rel="noopener noreferrer" class="try-link">
+            Open Paystack Test Payment Page ↗
+          </a>
+        </div>
+        <p class="try-copy">
+          Pay <strong>₦5,000</strong> with Paystack's test bank transfer using your own name, then paste
+          <code class="mono">₦5,000 from &lt;your name&gt;</code> with the <strong>60m</strong> window to see a live <strong>PAID</strong>, then check again for <strong>ALREADY USED</strong>. Or test defenses instantly:
+        </p>
+        <div class="sample-pills">
+          <button type="button" class="sample-pill" data-sample="injection">Prompt injection</button>
+          <button type="button" class="sample-pill" data-sample="contradiction">Wrong sender</button>
+          <button type="button" class="sample-pill" data-sample="piggyback">Amount only</button>
+          <button type="button" class="sample-pill" data-sample="replay">Replay T843…</button>
+        </div>
+      </div>
+
+      <div class="workspace-grid">
+        <!-- Left Column: Verify Form + Recent Checks -->
+        <div class="col-left">
+          <section class="card">
+            <div class="card-head-row">
+              <div>
+                <p class="eyebrow">STEP 1 · ENTER SALE DETAILS</p>
+                <h2 class="card-heading">Check Incoming Transfer</h2>
+              </div>
+            </div>
+
+            <form id="verify-form" autocomplete="off">
+              <div class="field-group">
+                <label for="amount-input" class="field-label">Expected Amount (NGN)</label>
+                <div class="currency-wrap">
+                  <span class="currency-prefix mono">₦</span>
+                  <input
+                    id="amount-input"
+                    name="expected_amount_ngn"
+                    type="text"
+                    inputmode="decimal"
+                    maxlength="32"
+                    placeholder="5,000.00"
+                    required
+                    class="input input-amount mono"
+                  />
+                </div>
+              </div>
+
+              <div class="field-group">
+                <span class="field-label">Payment Freshness Window</span>
+                <div class="segmented" role="radiogroup" aria-label="Payment window">
+                  <button type="button" class="seg-btn mono" data-window="15">15m</button>
+                  <button type="button" class="seg-btn mono active" data-window="30">30m</button>
+                  <button type="button" class="seg-btn mono" data-window="60">60m</button>
+                  <button type="button" class="seg-btn mono" data-window="1440">24h</button>
+                </div>
+              </div>
+
+              <div class="field-group">
+                <label for="alert-input" class="field-label">Customer Bank / WhatsApp Alert</label>
+                <textarea
+                  id="alert-input"
+                  name="raw_alert_text"
+                  rows="3"
+                  maxlength="4000"
+                  placeholder="Paste forwarded SMS or WhatsApp credit alert (e.g. ₦5,000 from Ada Obi, acct 012****890)..."
+                  class="input textarea"
+                ></textarea>
+              </div>
+
+              <div class="field-group">
+                <label for="ref-input" class="field-label">
+                  Paystack Reference <span class="label-strong">Strongest check · optional</span>
+                </label>
+                <input
+                  id="ref-input"
+                  name="manual_reference"
+                  type="text"
+                  maxlength="100"
+                  placeholder="e.g. T843408259044881"
+                  class="input mono"
+                />
+              </div>
+
+              <div id="verify-form-error" class="form-error hidden" role="alert"></div>
+
+              <div class="cta-row">
+                <button id="check-btn" type="submit" class="btn btn-pill btn-full">Check Payment</button>
+                <button id="clear-btn" type="button" class="btn btn-outline">Clear</button>
+              </div>
+            </form>
+          </section>
+
+          <section class="card">
+            <div class="section-head">
+              <div>
+                <p class="eyebrow">ACTIVITY LOG (WAT)</p>
+                <h3 class="section-title">Today's Checks</h3>
+              </div>
+              <button id="refresh-sales-btn" type="button" class="btn btn-outline btn-sm">Refresh</button>
+            </div>
+            <div id="sales-summary" class="sales-summary mono">Loading…</div>
+            <div id="sales-list" class="checks-list"></div>
+          </section>
+        </div>
+
+        <!-- Right Column: Verdict + 2x2 Deterministic Checks + How This Is Protected -->
+        <div class="col-right">
+          <section id="result-section" class="verdict-card verdict-idle" aria-live="polite">
+            <div class="verdict-head">
+              <span id="result-verdict" class="verdict-title">READY TO VERIFY</span>
+              <span id="result-parser" class="parser-pill mono">awaiting check</span>
+            </div>
+
+            <div id="injection-badge" class="injection-badge hidden">
+              Prompt injection ignored — verdict decided strictly by Paystack + ledger.
+            </div>
+            <div id="grounding-note" class="grounding-note hidden"></div>
+
+            <p id="result-reason" class="result-reason">
+              Enter the sale amount and paste a customer alert or Paystack reference. Only deterministic Python code can issue PAID.
+            </p>
+
+            <div id="result-details" class="result-details mono hidden"></div>
+
+            <div id="followup-box" class="followup-box hidden">
+              <p id="followup-question" class="followup-question"></p>
+              <div class="followup-row">
+                <input
+                  id="followup-input"
+                  type="text"
+                  maxlength="200"
+                  placeholder="Last 3 digits of sender's account, email, or Paystack ref"
+                  class="input mono"
+                />
+                <button id="recheck-btn" type="button" class="btn btn-pill">Re-check</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="card">
+            <p class="eyebrow">DETERMINISTIC ENGINE CHECKS</p>
+            <h3 class="section-title">4-Gate Verification Breakdown</h3>
+            <div class="checks-grid">
+              <div class="gate-box" id="gate-amount">
+                <div class="gate-top">
+                  <span class="gate-name">Exact Amount</span>
+                  <span class="gate-pill gate-pending mono">PENDING</span>
+                </div>
+                <p class="gate-detail">Decimal kobo comparison against Paystack</p>
+              </div>
+              <div class="gate-box" id="gate-window">
+                <div class="gate-top">
+                  <span class="gate-name">Freshness</span>
+                  <span class="gate-pill gate-pending mono">PENDING</span>
+                </div>
+                <p class="gate-detail">Payment timestamp inside shift window</p>
+              </div>
+              <div class="gate-box" id="gate-ledger">
+                <div class="gate-top">
+                  <span class="gate-name">Anti-Replay</span>
+                  <span class="gate-pill gate-pending mono">PENDING</span>
+                </div>
+                <p class="gate-detail">UNIQUE(paystack_reference) SQLite WAL check</p>
+              </div>
+              <div class="gate-box" id="gate-identity">
+                <div class="gate-top">
+                  <span class="gate-name">Payer Identity</span>
+                  <span class="gate-pill gate-pending mono">PENDING</span>
+                </div>
+                <p class="gate-detail">Reference, last-3 digits, full name, or email</p>
+              </div>
+            </div>
+          </section>
+
+          <section class="card proof-card">
+            <div class="section-head">
+              <div>
+                <p class="eyebrow">LIVE SPRITE TELEMETRY</p>
+                <h3 class="section-title">How This Is Protected</h3>
+              </div>
+              <button id="refresh-proof-btn" type="button" class="btn btn-outline btn-sm">Refresh</button>
+            </div>
+            <dl id="proof-dl" class="proof-dl">
+              <div class="proof-row">
+                <dt>Paystack Gateway</dt>
+                <dd id="proof-paystack" class="mono">—</dd>
+              </div>
+              <div class="proof-row">
+                <dt>Gemini Gateway</dt>
+                <dd id="proof-gemini" class="mono">—</dd>
+              </div>
+              <div class="proof-row">
+                <dt>Secret Keys in Sprite Env</dt>
+                <dd id="proof-env" class="mono">—</dd>
+              </div>
+              <div class="proof-row">
+                <dt>Write Probe (POST initialize)</dt>
+                <dd id="proof-probe" class="mono">—</dd>
+              </div>
+              <div class="proof-row">
+                <dt>Persistent SQLite Ledger</dt>
+                <dd id="proof-ledger" class="mono">—</dd>
+              </div>
+              <div class="proof-row">
+                <dt>Suspend / Wake Proof</dt>
+                <dd id="proof-persistence" class="mono">—</dd>
+              </div>
+              <div class="proof-row">
+                <dt>Latest Shift Checkpoint</dt>
+                <dd id="proof-checkpoint" class="mono">—</dd>
+              </div>
+            </dl>
+          </section>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: SHIFT REPORT -->
+    <section id="tab-shift" class="tab-panel hidden">
+      <div class="shift-controls card">
+        <div class="shift-controls-left">
+          <div>
+            <p class="eyebrow">END-OF-DAY RECONCILIATION (WAT)</p>
+            <h2 class="card-heading">Shift Report &amp; Immutable Close</h2>
           </div>
         </div>
-      </section>
+        <div class="shift-controls-right">
+          <input id="shift-date-input" type="date" class="input input-date mono" aria-label="Shift date (WAT)" />
+          <button id="shift-refresh-btn" type="button" class="btn btn-outline">Load Day</button>
+          <button id="shift-close-btn" type="button" class="btn btn-pill">Close Shift &amp; Checkpoint</button>
+        </div>
+      </div>
+
+      <div id="shift-close-banner" class="close-banner hidden" role="status"></div>
+      <div id="shift-error" class="form-error hidden" role="alert"></div>
+
+      <div class="kpi-grid">
+        <div class="card kpi-card">
+          <span class="eyebrow">VERIFIED SALES</span>
+          <span id="kpi-total-ngn" class="kpi-value mono">₦0.00</span>
+          <span id="kpi-domain" class="kpi-sub mono">—</span>
+        </div>
+        <div class="card kpi-card">
+          <span class="eyebrow">CLAIMED RECEIPTS</span>
+          <span id="kpi-claims" class="kpi-value mono">0</span>
+          <span class="kpi-sub">Locked in SQLite WAL</span>
+        </div>
+        <div class="card kpi-card">
+          <span class="eyebrow">BLOCKED FAKES / REPLAYS</span>
+          <span id="kpi-blocked" class="kpi-value mono">0</span>
+          <span id="kpi-injections" class="kpi-sub">0 prompt injections</span>
+        </div>
+        <div class="card kpi-card">
+          <span class="eyebrow">UNCLAIMED ON PAYSTACK</span>
+          <span id="kpi-unclaimed" class="kpi-value mono">0</span>
+          <span class="kpi-sub">Paid on Paystack, not claimed at counter</span>
+        </div>
+      </div>
+
+      <div class="shift-lists-grid">
+        <section class="card">
+          <p class="eyebrow">PAYSTACK RECONCILIATION</p>
+          <h3 class="section-title">Unclaimed Paystack Payments</h3>
+          <div id="unclaimed-list" class="checks-list"></div>
+        </section>
+
+        <section class="card">
+          <p class="eyebrow">COUNTER LOG (WAT)</p>
+          <h3 class="section-title">Shift Verification Attempts</h3>
+          <div id="shift-attempts-list" class="checks-list"></div>
+        </section>
+      </div>
 
       <section class="card">
-        <div class="section-head">
-          <h2>Today's Checks</h2>
-          <button id="refresh-sales-btn" type="button" class="btn btn-ghost btn-sm">Refresh</button>
-        </div>
-        <div id="sales-summary" class="sales-summary">Loading…</div>
-        <div id="sales-list" class="checks-list"></div>
+        <p class="eyebrow">IMMUTABLE SNAPSHOTS</p>
+        <h3 class="section-title">Closed Shift History</h3>
+        <div id="closed-shifts-list" class="checks-list"></div>
       </section>
-    </main>
-  </div>
+    </section>
+  </main>
 
   <script src="/app.js"></script>
 </body>

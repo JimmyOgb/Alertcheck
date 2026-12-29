@@ -22,6 +22,7 @@ def make_tx(
     channel: str = "bank_transfer",
     account_name: str | None = None,
     sender_name: str | None = None,
+    sender_account: str | None = None,
     now: datetime | None = None,
 ) -> dict[str, Any]:
     ref_now = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
@@ -46,6 +47,7 @@ def make_tx(
             "account_name": account_name,
             "sender_name": sender_name,
             "sender_bank": None,
+            "sender_bank_account_number": sender_account,
             "channel": channel,
             "bank": None,
             "last4": "X890",
@@ -55,17 +57,36 @@ def make_tx(
 
 
 class FakePaystack:
-    def __init__(self, txs: list[dict[str, Any]] | None = None, domain: str = "test") -> None:
+    def __init__(
+        self,
+        txs: list[dict[str, Any]] | None = None,
+        *,
+        verify_overrides: dict[str, dict[str, Any]] | None = None,
+        domain: str = "test",
+    ) -> None:
         self.txs = list(txs or [])
+        self.verify_overrides = dict(verify_overrides or {})
         self.domain = domain
 
     def verify(self, reference: str) -> tuple[int, dict[str, Any] | None]:
+        if reference in self.verify_overrides:
+            return 200, {
+                "status": True,
+                "message": "Verification successful",
+                "data": self.verify_overrides[reference],
+            }
         for tx in self.txs:
             if tx.get("reference") == reference:
                 return 200, {"status": True, "message": "Verification successful", "data": tx}
         return 404, {"status": False, "message": "Transaction reference not found."}
 
-    def list_transactions(self, page: int = 1, per_page: int = 50) -> list[dict[str, Any]]:
+    def list_transactions(
+        self,
+        page: int = 1,
+        per_page: int = 50,
+        extra_params: dict[str, Any] | None = None,
+    ) -> list[dict[str, Any]]:
+        _ = extra_params
         start = (page - 1) * per_page
         return self.txs[start : start + per_page]
 

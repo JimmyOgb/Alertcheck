@@ -1,0 +1,65 @@
+============================= test session starts =============================
+platform win32 -- Python 3.12.10, pytest-9.2.0, pluggy-1.7.0 -- C:\Users\NO GO NO\Alertcheck\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: C:\Users\NO GO NO\Alertcheck
+configfile: pytest.ini
+testpaths: tests
+plugins: anyio-4.16.0
+collecting ... collected 48 items
+
+tests/test_alert_path.py::test_piggyback_defense_amount_and_time_alone_never_paid PASSED [  2%]
+tests/test_alert_path.py::test_contradiction_defense_wrong_sender_name_rejected PASSED [  4%]
+tests/test_alert_path.py::test_ambiguity_resolution_via_email_fullname_and_ref_hints PASSED [  6%]
+tests/test_alert_path.py::test_extracted_only_ref_404_falls_through_to_path_b PASSED [  8%]
+tests/test_alert_path.py::test_require_reference_for_paid_blocks_path_b PASSED [ 10%]
+tests/test_api_auth.py::test_health_is_public PASSED                     [ 12%]
+tests/test_api_auth.py::test_unauthenticated_api_endpoints_return_401 PASSED [ 14%]
+tests/test_api_auth.py::test_login_throttle_five_wrong_sixth_returns_429 PASSED [ 16%]
+tests/test_api_auth.py::test_login_and_logout_lifecycle PASSED           [ 18%]
+tests/test_injection.py::test_prompt_injection_never_paid_and_caught_by_regex PASSED [ 20%]
+tests/test_injection.py::test_deterministic_extract_whatsapp_sample PASSED [ 22%]
+tests/test_injection.py::test_gemini_extractor_mock_transport_success_and_fallback PASSED [ 25%]
+tests/test_m3_hardening.py::test_throttle_xff_rotation_blocked_when_proxy_appends PASSED [ 27%]
+tests/test_m3_hardening.py::test_throttle_persists_across_app_restart PASSED [ 29%]
+tests/test_m3_hardening.py::test_global_failure_ceiling PASSED           [ 31%]
+tests/test_m3_hardening.py::test_pin_rotation_invalidates_session PASSED [ 33%]
+tests/test_m3_hardening.py::test_concurrent_claims_same_reference PASSED [ 35%]
+tests/test_m3_hardening.py::test_injection_with_matching_name_requires_reference PASSED [ 37%]
+tests/test_m3_hardening.py::test_ungrounded_llm_name_discarded PASSED    [ 39%]
+tests/test_m3_hardening.py::test_nfkd_accented_names_match PASSED        [ 41%]
+tests/test_m3_hardening.py::test_input_length_limits PASSED              [ 43%]
+tests/test_m3_hardening.py::test_enrichment_sender_name_from_verify PASSED [ 45%]
+tests/test_m3_hardening.py::test_last3_hint_match_and_mismatch PASSED    [ 47%]
+tests/test_m3_hardening.py::test_last3_extracted_from_masked_alert PASSED [ 50%]
+tests/test_m3_hardening.py::test_shift_report_and_close PASSED           [ 52%]
+tests/test_m3_hardening.py::test_proof_endpoint_public_no_secrets PASSED [ 54%]
+tests/test_money.py::test_parse_ngn_to_kobo_valid[5000-500000] PASSED    [ 56%]
+tests/test_money.py::test_parse_ngn_to_kobo_valid[5,000.00-500000] PASSED [ 58%]
+tests/test_money.py::test_parse_ngn_to_kobo_valid[\u20a65,000.00-500000] PASSED [ 60%]
+tests/test_money.py::test_parse_ngn_to_kobo_valid[NGN 5,000.50-500050] PASSED [ 62%]
+tests/test_money.py::test_parse_ngn_to_kobo_valid[1.5-150] PASSED        [ 64%]
+tests/test_money.py::test_parse_ngn_to_kobo_valid[0.01-1] PASSED         [ 66%]
+tests/test_money.py::test_parse_ngn_to_kobo_valid[100,000,000.00-10000000000] PASSED [ 68%]
+tests/test_money.py::test_parse_ngn_to_kobo_invalid[] PASSED             [ 70%]
+tests/test_money.py::test_parse_ngn_to_kobo_invalid[abc] PASSED          [ 72%]
+tests/test_money.py::test_parse_ngn_to_kobo_invalid[-1] PASSED           [ 75%]
+tests/test_money.py::test_parse_ngn_to_kobo_invalid[0] PASSED            [ 77%]
+tests/test_money.py::test_parse_ngn_to_kobo_invalid[0.00] PASSED         [ 79%]
+tests/test_money.py::test_parse_ngn_to_kobo_invalid[5000.005] PASSED     [ 81%]
+tests/test_money.py::test_parse_ngn_to_kobo_invalid[1e5] PASSED          [ 83%]
+tests/test_money.py::test_parse_ngn_to_kobo_invalid[100000000.01] PASSED [ 85%]
+tests/test_money.py::test_kobo_to_ngn_str PASSED                         [ 87%]
+tests/test_reference_path.py::test_exact_kobo_match_returns_paid PASSED  [ 89%]
+tests/test_reference_path.py::test_off_by_one_kobo_rejected PASSED       [ 91%]
+tests/test_reference_path.py::test_wrong_currency_rejected PASSED        [ 93%]
+tests/test_reference_path.py::test_non_success_status_with_top_level_true_rejected PASSED [ 95%]
+tests/test_reference_path.py::test_anti_replay_second_claim_returns_already_used PASSED [ 97%]
+tests/test_reference_path.py::test_stale_reference_three_days_old_not_confirmed_and_not_claimed PASSED [100%]
+
+============================== warnings summary ===============================
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  C:\Users\NO GO NO\Alertcheck\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================= 48 passed, 1 warning in 55.69s ========================
