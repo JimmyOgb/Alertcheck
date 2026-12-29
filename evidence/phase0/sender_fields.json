@@ -1,7 +1,61 @@
 {
-  "list_count": 0,
-  "success_count": 0,
-  "domains_seen": [],
-  "list_transactions": [],
-  "verify_transaction": null
+  "list_count": 1,
+  "success_count": 1,
+  "domains_seen": [
+    "test"
+  ],
+  "list_transactions": [
+    {
+      "reference": "T843408259044881",
+      "status": "success",
+      "amount": 500000,
+      "domain": "test",
+      "currency": "NGN",
+      "channel": "bank_transfer",
+      "paid_at": "2026-12-29T06:25:01.000Z",
+      "fields_present": {
+        "customer.email": true,
+        "customer.first_name": true,
+        "customer.last_name": true,
+        "authorization.account_name": false,
+        "authorization.sender_name": false,
+        "authorization.sender_bank": false,
+        "channel": true,
+        "paid_at": true,
+        "domain": true,
+        "currency": true
+      },
+      "name_token_counts": {
+        "customer_full_name_tokens": 2,
+        "authorization.account_name_tokens": 0,
+        "authorization.sender_name_tokens": 0
+      }
+    }
+  ],
+  "verify_transaction": {
+    "reference": "T843408259044881",
+    "status": "success",
+    "amount": 500000,
+    "domain": "test",
+    "currency": "NGN",
+    "channel": "bank_transfer",
+    "paid_at": "2026-12-29T06:25:01.000Z",
+    "fields_present": {
+      "customer.email": true,
+      "customer.first_name": true,
+      "customer.last_name": true,
+      "authorization.account_name": false,
+      "authorization.sender_name": true,
+      "authorization.sender_bank": false,
+      "channel": true,
+      "paid_at": true,
+      "domain": true,
+      "currency": true
+    },
+    "name_token_counts": {
+      "customer_full_name_tokens": 2,
+      "authorization.account_name_tokens": 0,
+      "authorization.sender_name_tokens": 2
+    }
+  }
 }

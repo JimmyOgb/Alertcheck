@@ -15,17 +15,17 @@
     "selected_headers": [
       "HTTP/1.1 403 Forbidden",
       "content-type: application/json; charset=utf-8",
-      "cf-ray: a7169b3bafa1d6c0-IAD",
+      "cf-ray: a716c4082a847abe-IAD",
       "server: cloudflare",
-      "x-amzn-requestid: 44946c47-d8a6-4664-9135-907dd305243d",
+      "x-amzn-requestid: ce3ba0fd-6534-40fd-b2d9-7bdace0f3a7b",
       "x-content-type-options: nosniff",
-      "x-amz-apigw-id: JIkHLFy7joEEVBA=",
+      "x-amz-apigw-id: JIoMSE0djoEEfqQ=",
       "x-amzn-remapped-connection: keep-alive",
       "x-amzn-remapped-content-length: 162",
-      "x-amzn-remapped-date: Tue, 29 Dec 2026 06:04:16 GMT",
+      "x-amzn-remapped-date: Tue, 29 Dec 2026 06:32:07 GMT",
       "x-amzn-remapped-server: nginx",
-      "x-request-id: GPWkSEXHBu1B2q4hexAK",
-      "x-sprites-request-id: GPWkSEXHBu1B2q4hexAK"
+      "x-request-id: GPWlzVzXfoBBKJfpPnEF",
+      "x-sprites-request-id: GPWlzVzXfoBBKJfpPnEF"
     ]
   },
   "post_transaction": {
@@ -36,16 +36,16 @@
     "selected_headers": [
       "HTTP/1.1 404 Not Found",
       "content-type: application/json",
-      "cf-ray: a7169b3e2bd475db-IAD",
+      "cf-ray: a716c40aae2e1777-IAD",
       "server: cloudflare",
-      "x-amzn-requestid: 6fb5089b-3110-4c15-8716-b182e1a9cfa0",
+      "x-amzn-requestid: 8fd4ceda-8a66-46f1-80e6-1b0300052c57",
       "x-content-type-options: nosniff",
-      "x-amz-apigw-id: JIkHPG-IDoEEYfQ=",
+      "x-amz-apigw-id: JIoMWEqlDoEEsdg=",
       "x-amzn-remapped-connection: keep-alive",
-      "x-amzn-remapped-date: Tue, 29 Dec 2026 06:04:17 GMT",
+      "x-amzn-remapped-date: Tue, 29 Dec 2026 06:32:08 GMT",
       "x-amzn-remapped-server: nginx",
-      "x-request-id: GPWkSF27Y63WrSIDZ7kE",
-      "x-sprites-request-id: GPWkSF27Y63WrSIDZ7kE"
+      "x-request-id: GPWlzXR3JsbHUazpPpIF",
+      "x-sprites-request-id: GPWlzXR3JsbHUazpPpIF"
     ]
   },
   "get_customer": {
@@ -55,31 +55,46 @@
     "body_parsed": {
       "status": true,
       "message": "Customers retrieved",
-      "data": [],
+      "data": [
+        {
+          "first_name": "Ada",
+          "last_name": "Obi",
+          "email": "a***@example.com",
+          "phone": null,
+          "integration": 2180643,
+          "domain": "test",
+          "customer_code": "CUS_ltmfri91dldimxx",
+          "risk_action": "default",
+          "id": 429753018,
+          "createdAt": "2026-12-29T06:23:15.000Z",
+          "updatedAt": "2026-12-29T06:23:15.000Z",
+          "metadata": null
+        }
+      ],
       "meta": {
-        "total": 0,
+        "total": 1,
         "skipped": 0,
         "perPage": 1,
         "page": 1,
-        "pageCount": 0
+        "pageCount": 1
       }
     },
     "selected_headers": [
       "HTTP/1.1 200 OK",
       "content-type: application/json; charset=utf-8",
-      "cf-ray: a7169b3f8d22d7de-IAD",
+      "cf-ray: a716c40d9ec8b506-IAD",
       "server: cloudflare",
       "x-ratelimit-remaining: 100",
       "x-content-type-options: nosniff",
-      "x-amz-apigw-id: JIkHREeLjoEEV3A=",
+      "x-amz-apigw-id: JIoMbFc7DoEEd3A=",
       "x-amzn-remapped-connection: keep-alive",
-      "x-amzn-remapped-content-length: 123",
-      "x-amzn-remapped-date: Tue, 29 Dec 2026 06:04:17 GMT",
+      "x-amzn-remapped-content-length: 411",
+      "x-amzn-remapped-date: Tue, 29 Dec 2026 06:32:08 GMT",
       "x-amzn-remapped-server: nginx",
-      "x-amzn-requestid: 68b19455-47d3-478f-925a-36ebae4a0a59",
+      "x-amzn-requestid: bf086196-a005-4cfb-96f1-e0818c6f64e3",
       "x-ratelimit-limit: 100",
-      "x-request-id: GPWkSGr105Wyfr7lHUQF",
-      "x-sprites-request-id: GPWkSGr105Wyfr7lHUQF"
+      "x-request-id: GPWlzZAqPwT_hMxAqG8B",
+      "x-sprites-request-id: GPWlzZAqPwT_hMxAqG8B"
     ]
   },
   "get_balance": {
@@ -92,26 +107,26 @@
       "data": [
         {
           "currency": "NGN",
-          "balance": 0
+          "balance": 500000
         }
       ]
     },
     "selected_headers": [
       "HTTP/1.1 200 OK",
       "content-type: application/json; charset=utf-8",
-      "cf-ray: a7169b41294d25d1-IAD",
+      "cf-ray: a716c40f4c0dd6b0-IAD",
       "server: cloudflare",
       "x-ratelimit-remaining: 98",
       "x-content-type-options: nosniff",
-      "x-amz-apigw-id: JIkHUG_lDoEEMYg=",
+      "x-amz-apigw-id: JIoMeFM9joEEHpg=",
       "x-amzn-remapped-connection: keep-alive",
-      "x-amzn-remapped-content-length: 86",
-      "x-amzn-remapped-date: Tue, 29 Dec 2026 06:04:17 GMT",
+      "x-amzn-remapped-content-length: 91",
+      "x-amzn-remapped-date: Tue, 29 Dec 2026 06:32:09 GMT",
       "x-amzn-remapped-server: nginx",
-      "x-amzn-requestid: 83cc64ca-68a8-44ed-b9fc-e4700cb7679b",
+      "x-amzn-requestid: 2da93165-d7b4-43f1-8313-949c89d80a04",
       "x-ratelimit-limit: 100",
-      "x-request-id: GPWkSHqlIidRyJoJ1P0H",
-      "x-sprites-request-id: GPWkSHqlIidRyJoJ1P0H"
+      "x-request-id: GPWlzaCC6PUoj7i6bTkG",
+      "x-sprites-request-id: GPWlzaCC6PUoj7i6bTkG"
     ]
   }
 }

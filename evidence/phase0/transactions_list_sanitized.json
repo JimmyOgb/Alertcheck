@@ -1,13 +1,94 @@
 {
   "status": true,
   "message": "Transactions retrieved",
-  "data": [],
+  "data": [
+    {
+      "id": 6907648951,
+      "domain": "test",
+      "status": "success",
+      "reference": "T843408259044881",
+      "amount": 500000,
+      "message": null,
+      "gateway_response": "Approved",
+      "paid_at": "2026-12-29T06:25:01.000Z",
+      "created_at": "2026-12-29T06:23:15.000Z",
+      "channel": "bank_transfer",
+      "currency": "NGN",
+      "ip_address": "102.90.99.228",
+      "metadata": {
+        "referrer": "https://paystack.shop/pay/stsrdlh9fa"
+      },
+      "log": {
+        "start_time": 1798525397,
+        "time_spent": 98,
+        "attempts": 0,
+        "errors": 0,
+        "success": true,
+        "mobile": false,
+        "input": [],
+        "history": [
+          {
+            "type": "action",
+            "message": "Set payment method to: bank_transfer",
+            "time": 89
+          },
+          {
+            "type": "success",
+            "message": "Successfully paid with bank_transfer",
+            "time": 98
+          }
+        ]
+      },
+      "fees": 17500,
+      "fees_split": null,
+      "customer": {
+        "id": 429753018,
+        "first_name": "Ada",
+        "last_name": "Obi",
+        "email": "a***@example.com",
+        "phone": null,
+        "metadata": null,
+        "customer_code": "CUS_ltmfri91dldimxx",
+        "risk_action": "default"
+      },
+      "authorization": {
+        "authorization_code": "AUTH_m1qfkem73h",
+        "bin": "123XXX",
+        "last4": "X890",
+        "exp_month": "12",
+        "exp_year": "2026",
+        "channel": "bank_transfer",
+        "card_type": "transfer",
+        "bank": null,
+        "country_code": "NG",
+        "brand": "Managed Account",
+        "reusable": false,
+        "signature": null,
+        "account_name": null
+      },
+      "plan": {},
+      "split": {},
+      "subaccount": {},
+      "order_id": null,
+      "paidAt": "2026-12-29T06:25:01.000Z",
+      "createdAt": "2026-12-29T06:23:15.000Z",
+      "requested_amount": 500000,
+      "source": {
+        "source": "checkout",
+        "type": "web",
+        "identifier": null,
+        "entry_point": "request_inline"
+      },
+      "connect": null,
+      "pos_transaction_data": null
+    }
+  ],
   "meta": {
-    "total": 0,
-    "total_volume": 0,
+    "total": 1,
+    "total_volume": 500000,
     "skipped": 0,
     "perPage": 20,
     "page": 1,
-    "pageCount": 0
+    "pageCount": 1
   }
 }

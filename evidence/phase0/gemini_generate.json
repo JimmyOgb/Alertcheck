@@ -4,8 +4,8 @@
       "content": {
         "parts": [
           {
-            "text": "{\n  \"ok\": true\n}",
-            "thoughtSignature": "EqQBCqEBAVjVB3vO1h3YV4TWp/5NnICTzo57/sDIOcbze9p5YA/7VeeCilN52ptd52T6+eC6IcCg8/2qLTmDf/DxR+T4z8FMFhZoZx9CJ0GPcQkbFCXHxu+xzV1KAdTeeKxa7pdeT6ai0VnsOoL102UjovWwBkYV+8n6Gl8lsbmEXXuz/TiFa3UtiCiwALU6zhUdhPI3Vx3DkYh8j+SuABj133zyJWo="
+            "text": "{\"ok\": true}",
+            "thoughtSignature": "EqQBCqEBAVjVB3vBcbCq9EZjvJHI+NXj3oRX5w7+YtTjI25exMl0ZFYWT1r0TMTriUEnlpJnnWjqCDm1fsCKGngb7Lt+slyNNm6wANu/7WAbDirt3ZvdZCUCQa63oCQZBFIDo7tIkAhtilZRwIoLC+L99yDxohh3dyK7ZprqgrEm2f5nbWHTP7bfnf63SQy4VYopbuBeQ0Z3eqSWMLikIY2jCciLXYs="
           }
         ],
         "role": "model"
@@ -16,8 +16,8 @@
   ],
   "usageMetadata": {
     "promptTokenCount": 11,
-    "candidatesTokenCount": 9,
-    "totalTokenCount": 20,
+    "candidatesTokenCount": 5,
+    "totalTokenCount": 16,
     "promptTokensDetails": [
       {
         "modality": "TEXT",
@@ -27,5 +27,5 @@
     "serviceTier": "standard"
   },
   "modelVersion": "gemini-3.5-flash-lite",
-  "responseId": "YU0za_LfN4zjytMP97z1iQg"
+  "responseId": "6VMza_b0EqvHxdIPnpXQsAg"
 }
