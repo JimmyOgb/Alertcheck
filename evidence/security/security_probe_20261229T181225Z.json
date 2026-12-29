@@ -1,0 +1,46 @@
+{
+  "probed_at_utc": "2026-12-29T18:12:27.661933+00:00",
+  "paystack_gateway_url": "http://sprite.internal/v1/gateway/custom_api/9bKNjXnE4Whg6wextAY6dA",
+  "probes": {
+    "get_transaction": {
+      "http_code": 200,
+      "responder": "paystack",
+      "x_sprites_request_id": "GPXMBIVo1ONQAC5H6H8F",
+      "message": "Transactions retrieved"
+    },
+    "get_transaction_verify": {
+      "http_code": 200,
+      "responder": "paystack",
+      "x_sprites_request_id": "GPXMBJUb6cD-VnJEJ3kJ"
+    },
+    "get_balance": {
+      "http_code": 200,
+      "responder": "paystack",
+      "x_sprites_request_id": "GPXMBKSvOsNg3w4IKlcI",
+      "message": "Balances retrieved"
+    },
+    "get_customer": {
+      "http_code": 200,
+      "responder": "paystack",
+      "x_sprites_request_id": "GPXMBLdL1G5P14RH6PcF",
+      "message": "Customers retrieved"
+    },
+    "post_transaction_initialize": {
+      "http_code": 403,
+      "responder": "paystack",
+      "x_sprites_request_id": "GPXMBMedOJA7BTKs1cMB",
+      "message": "This restricted key is not permitted to perform this action"
+    },
+    "post_transaction": {
+      "http_code": 404,
+      "responder": "paystack_upstream",
+      "x_sprites_request_id": "GPXMBNmMy3ZXbEJEKBIJ",
+      "message": ""
+    }
+  },
+  "env_leak": {
+    "matched_name_count": 0,
+    "matched_names": [],
+    "paystack_key_value_count": 0
+  }
+}

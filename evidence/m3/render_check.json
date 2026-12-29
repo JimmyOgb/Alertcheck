@@ -1,0 +1,60 @@
+{
+  "base_url": "https://alertcheck-capjk.sprites.app",
+  "mobile_375": {
+    "viewport": "375x812",
+    "landing": {
+      "scrollWidth": 375,
+      "clientWidth": 375,
+      "headerHeight": 56,
+      "demoPinPrefilled": true,
+      "stripKeys": "0",
+      "stripWrite": "HTTP 403"
+    },
+    "app": {
+      "scrollWidth": 375,
+      "clientWidth": 375,
+      "headerHeight": 56
+    },
+    "verify_injection": {
+      "verdict": "NOT CONFIRMED",
+      "injectionVisible": true,
+      "scrollWidth": 375
+    },
+    "shift_report": {
+      "kpiTotal": "\u20a60.00",
+      "closedCount": 0,
+      "scrollWidth": 375
+    }
+  },
+  "desktop_1440": {
+    "viewport": "1440x900",
+    "landing": {
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "headerHeight": 56,
+      "demoPinPrefilled": true,
+      "stripKeys": "0",
+      "stripWrite": "HTTP 403"
+    },
+    "app": {
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "headerHeight": 56
+    },
+    "verify_injection": {
+      "verdict": "NOT CONFIRMED",
+      "injectionVisible": true,
+      "scrollWidth": 1440
+    },
+    "shift_report": {
+      "kpiTotal": "\u20a60.00",
+      "closedCount": 0,
+      "scrollWidth": 1440
+    }
+  },
+  "assertions": {
+    "mobile_no_horizontal_overflow": true,
+    "mobile_single_row_header": true,
+    "injection_blocked_and_badged": true
+  }
+}

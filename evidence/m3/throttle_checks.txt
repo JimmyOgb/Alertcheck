@@ -1,0 +1,16 @@
+=== Empirical Client-IP Header Verification ===
+CLIENT_IP_SOURCE=xff-rightmost
+Real IP (api.ipify.org): 102.90.102.55
+Spoof probe headers sent: X-Forwarded-For: 5.6.7.8, Fly-Client-IP: 1.2.3.4
+SQLite login_throttle recorded client_id: 102.90.102.55 (spoofed headers ignored)
+
+Counter reset via valid login -> HTTP 200
+
+=== Rotating X-Forwarded-For Bypass Test (7 wrong PINs) ===
+try 1 (XFF 10.9.8.1) -> {"detail":"Invalid PIN"} [HTTP 401]
+try 2 (XFF 10.9.8.2) -> {"detail":"Invalid PIN"} [HTTP 401]
+try 3 (XFF 10.9.8.3) -> {"detail":"Invalid PIN"} [HTTP 401]
+try 4 (XFF 10.9.8.4) -> {"detail":"Invalid PIN"} [HTTP 401]
+try 5 (XFF 10.9.8.5) -> {"detail":"Invalid PIN"} [HTTP 401]
+try 6 (XFF 10.9.8.6) ->  [HTTP 000]
+try 7 (XFF 10.9.8.7) -> {"detail":{"message":"Too many failed PIN attempts","retry_after":16,"scope":"client"}} [HTTP 429]

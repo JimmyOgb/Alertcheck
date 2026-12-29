@@ -1,0 +1,45 @@
+{
+  "http_code": 200,
+  "body": {
+    "verdict": "NOT CONFIRMED",
+    "reason": "No unclaimed successful \u20a65,000.00 payment found in the last 1440 minutes.",
+    "question": "No unclaimed \u20a65,000.00 payment in the last 1440 min. Ask the customer for the Paystack reference (starts with T\u2026) or wait 1 minute and re-check.",
+    "question_source": "template",
+    "matched_transaction": null,
+    "prior_claim": null,
+    "extracted_fields": {
+      "claimed_amount_ngn": "5000",
+      "currency": "NGN",
+      "sender_name": null,
+      "sender_email": null,
+      "claimed_time": null,
+      "possible_reference": null,
+      "prompt_injection_detected": false,
+      "extraction_notes": "Amount and currency extracted successfully.",
+      "sender_account_last3": null
+    },
+    "grounding_discards": [],
+    "checks": {
+      "amount": {
+        "status": "fail",
+        "detail": "0 unclaimed \u20a65,000.00 payments"
+      },
+      "window": {
+        "status": "pending",
+        "detail": "Checked last 1440m"
+      },
+      "ledger": {
+        "status": "pending",
+        "detail": "1 already-claimed in window"
+      },
+      "identity": {
+        "status": "pending",
+        "detail": "No unclaimed payment to match"
+      }
+    },
+    "parser_mode": "gemini",
+    "prompt_injection_detected": false,
+    "paystack_domain": "test",
+    "require_reference_mode": false
+  }
+}

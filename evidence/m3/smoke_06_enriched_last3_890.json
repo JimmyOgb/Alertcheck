@@ -1,0 +1,50 @@
+{
+  "http_code": 200,
+  "body": {
+    "verdict": "ALREADY USED",
+    "reason": "Matching payment T843408259044881 was already claimed on 2026-12-29T17:55:50Z.",
+    "question": null,
+    "question_source": null,
+    "matched_transaction": null,
+    "prior_claim": {
+      "sale_id": 1,
+      "reference": "T843408259044881",
+      "claimed_at": "2026-12-29T17:55:50Z",
+      "amount_ngn": "5,000.00"
+    },
+    "extracted_fields": {
+      "claimed_amount_ngn": "5000",
+      "currency": "NGN",
+      "sender_name": null,
+      "sender_email": null,
+      "claimed_time": null,
+      "possible_reference": null,
+      "prompt_injection_detected": false,
+      "extraction_notes": "deterministic regex extraction",
+      "sender_account_last3": "890"
+    },
+    "grounding_discards": [],
+    "checks": {
+      "amount": {
+        "status": "pass",
+        "detail": "Exact \u20a65,000.00"
+      },
+      "window": {
+        "status": "pass",
+        "detail": "Within 1440m window"
+      },
+      "ledger": {
+        "status": "fail",
+        "detail": "Already claimed (sale #1)"
+      },
+      "identity": {
+        "status": "pass",
+        "detail": "Matched prior payment T843408259044881"
+      }
+    },
+    "parser_mode": "deterministic_fallback",
+    "prompt_injection_detected": false,
+    "paystack_domain": "test",
+    "require_reference_mode": false
+  }
+}

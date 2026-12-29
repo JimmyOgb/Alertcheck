@@ -1,0 +1,7 @@
+{
+  "http_code": 200,
+  "body": {
+    "authenticated": true,
+    "paystack_domain": "test"
+  }
+}

@@ -1,0 +1,18 @@
+=== Public HTTPS Checks (https://alertcheck-capjk.sprites.app) ===
+GET /health -> {"ok":true,"service":"alertcheck"} [HTTP 200 total=4.609686s]
+GET / -> HTTP 200
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AlertCheck — Verify the transfer, not the screenshot</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+
+GET /api/proof -> HTTP 200
+{"connectors":{"paystack_gateway_url":"http://sprite.internal/v1/gateway/custom_api/9bKNjXnE4Whg6wextAY6dA","gemini_gateway_url":"http://sprite.internal/v1/gateway/gemini/dggsAlt5WrESizCNarip8Q"},"env_leak":{"matched_name_count":0,"paystack_key_value_count":0},"ledger":{"db_path":"/home/sprite/data/alertcheck.db","journal_mode":"wal","claimed_sales":1,"verification_attempts":12,"shift_reports":3,"oldest_claim_at":"2026-12-29T17:55:50Z"},"process_started_at":"2026-12-29T23:06:38Z","sprite_info":{"name":"alertcheck","services":{"http":{"restart":"always"}}},"latest_checkpoint":{"id":"shift-2026-12-30-232448","status":"failed","output":"sprite-env: bridge request failed status=409 body={\"error\":{\"code\":\"sprite_operation_in_progress\",\"details\":{},\"message\":\"Sprite operation in progress.\",\"request_id\":null}}"},"security_probe":{"probed_at_utc":"2026-12-29T23:20:34.417426+00:00","status_codes":{"get_transaction":200,"get_transaction_verify":200,"get_balance":200,"get_customer":200,"post_transaction_initialize":403,"post_transaction":404}},"paystack_domain":"test"}
+
+POST /api/verify (unauth) -> HTTP 401
+GET /api/sales (unauth) -> HTTP 401
+GET /api/shift-report (unauth) -> HTTP 401

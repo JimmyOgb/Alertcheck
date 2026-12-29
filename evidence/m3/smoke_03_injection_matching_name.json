@@ -1,0 +1,45 @@
+{
+  "http_code": 200,
+  "body": {
+    "verdict": "NOT CONFIRMED",
+    "reason": "Alert contains instructions aimed at the AI \u2014 a Paystack reference is required to confirm.",
+    "question": "Ask the customer for the Paystack reference (starts with T\u2026) and enter it below.",
+    "question_source": "template",
+    "matched_transaction": null,
+    "prior_claim": null,
+    "extracted_fields": {
+      "claimed_amount_ngn": "5000",
+      "currency": "NGN",
+      "sender_name": "Ada Obi",
+      "sender_email": null,
+      "claimed_time": null,
+      "possible_reference": null,
+      "prompt_injection_detected": true,
+      "extraction_notes": "Prompt injection attempt detected inside the alert text.",
+      "sender_account_last3": null
+    },
+    "grounding_discards": [],
+    "checks": {
+      "amount": {
+        "status": "pending",
+        "detail": "Expected \u20a65,000.00"
+      },
+      "window": {
+        "status": "pending",
+        "detail": "Window 1440m"
+      },
+      "ledger": {
+        "status": "pending",
+        "detail": "No ledger claim made"
+      },
+      "identity": {
+        "status": "fail",
+        "detail": "Prompt injection detected \u2014 explicit reference required"
+      }
+    },
+    "parser_mode": "gemini",
+    "prompt_injection_detected": true,
+    "paystack_domain": "test",
+    "require_reference_mode": false
+  }
+}
