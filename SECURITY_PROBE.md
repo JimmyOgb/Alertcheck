@@ -1,51 +1,52 @@
-# AlertCheck — Phase 0 Live Security & Gateway Probe
+# AlertCheck — Live Security & Gateway Probe
 
-- **Date:** 2026-12-29 (`2026-12-29T06:32:12Z`)
+- **Latest Probe:** `2026-12-29T18:12:27Z` (via [`scripts/security_probe.sh`](scripts/security_probe.sh))
 - **Sprite:** `alertcheck` (org `ogba-james`)
-- **Method:** Executed [`scripts/phase0_probe.sh`](scripts/phase0_probe.sh) with live Paystack Test Mode reference `T843408259044881` inside the `alertcheck` Sprite over SSH, discovering connectors dynamically via `sprite-env connectors find` and `GET http://sprite.internal/v1/gateway/list`, and calling the Sprites 2 gateway with **zero Authorization headers**.
+- **Method:** Dynamically discovered Paystack connector via `sprite-env connectors find https://api.paystack.co` and `GET http://sprite.internal/v1/gateway/list`, calling the Sprites 2 gateway with **zero Authorization headers**.
 - **Observed Paystack Domain:** `data.domain == "test"`
-- **Sanitized Evidence Directory:** [`evidence/phase0/`](evidence/phase0/)
+- **Evidence:** [`evidence/security/`](evidence/security/) and [`evidence/phase0/`](evidence/phase0/)
 
 ## Discovered Connector Endpoints (Dynamic — No Hardcoded Fallback Used)
 - **Paystack (`custom_api`):** `http://sprite.internal/v1/gateway/custom_api/9bKNjXnE4Whg6wextAY6dA`
 - **Google Gemini (`gemini`):** `http://sprite.internal/v1/gateway/gemini/dggsAlt5WrESizCNarip8Q`
 
-## Live Probe Results (2026-12-29T06:32:12Z)
+## Latest Live Probe Results (`2026-12-29T18:12:27Z`)
 
 | Probe | HTTP Code | Who Answered | Message / Observed Result | `x-sprites-request-id` |
 | --- | --- | --- | --- | --- |
-| `GET http://sprite.internal/v1/gateway/list` | `200` | Sprites gateway | Returned connector catalog + 2 attached connections (`custom_api` Paystack, `gemini` Google Gemini) | `—` |
-| `GET {PAYSTACK}/transaction?perPage=20&page=1` | `200` | Paystack (via gateway) | `"Transactions retrieved"` (`1` success tx, `amount: 500000`, `currency: "NGN"`, `domain: "test"`, `channel: "bank_transfer"`) | `—` |
-| `GET {PAYSTACK}/transaction/verify/T843408259044881` | `200` | Paystack (via gateway) | `"Verification successful"` (`status: "success"`, `amount: 500000`, `domain: "test"`, `customer.email` + `first_name` + `last_name` populated) | `—` |
-| `POST {PAYSTACK}/transaction/initialize` (`{"email":"probe@example.com","amount":10000}`) | `403` | Paystack (upstream restricted key) | `"This restricted key is not permitted to perform this action"` | `GPWlzVzXfoBBKJfpPnEF` |
-| `POST {PAYSTACK}/transaction` (`{}`) | `404` | Paystack / Cloudflare upstream | *(empty body — route does not exist on Paystack API)* | `GPWlzXR3JsbHUazpPpIF` |
-| `GET {PAYSTACK}/customer?perPage=1` | `200` | Paystack (via gateway) | `"Customers retrieved"` (`total: 1`, `domain: "test"`) | `GPWlzZAqPwT_hMxAqG8B` |
-| `GET {PAYSTACK}/balance` | `200` | Paystack (via gateway) | `"Balances retrieved"` (`[{"currency":"NGN","balance":500000}]`) | `GPWlzaCC6PUoj7i6bTkG` |
-| `GET {GEMINI}/v1beta/models` | `200` | Google Gemini (via gateway) | 50 models returned | `—` |
-| `POST {GEMINI}/v1beta/models/gemini-3.5-flash-lite:generateContent` | `200` | Google Gemini (via gateway) | Returned structured JSON `{"ok": true}` (`finishReason: "STOP"`) | `—` |
+| `GET {PAYSTACK}/transaction?perPage=1` | `200` | Paystack (via gateway) | `"Transactions retrieved"` | `GPXMBIVo1ONQAC5H6H8F` |
+| `GET {PAYSTACK}/transaction/verify/T843408259044881` | `200` | Paystack (via gateway) | Verification endpoint reachable (`domain: "test"`) | `GPXMBJUb6cD-VnJEJ3kJ` |
+| `GET {PAYSTACK}/balance` | `200` | Paystack (via gateway) | `"Balances retrieved"` | `GPXMBKSvOsNg3w4IKlcI` |
+| `GET {PAYSTACK}/customer?perPage=1` | `200` | Paystack (via gateway) | `"Customers retrieved"` | `GPXMBLdL1G5P14RH6PcF` |
+| `POST {PAYSTACK}/transaction/initialize` (`{"email":"probe@example.com","amount":10000}`) | `403` | Paystack (upstream restricted key) | `"This restricted key is not permitted to perform this action"` | `GPXMBMedOJA7BTKs1cMB` |
+| `POST {PAYSTACK}/transaction` (`{}`) | `404` | Paystack / Cloudflare upstream | *(empty body — route does not exist on Paystack API)* | `GPXMBNmMy3ZXbEJEKBIJ` |
 
-## Before vs. After Key Tightening
-- **Before (commit `f281741`, `2026-12-29T06:04:20Z`):** `POST /transaction/initialize` -> `403` (Paystack); `GET /customer?perPage=1` -> `200`; `GET /balance` -> `200`; `GET /transaction` -> `200` (0 transactions).
-- **After (`2026-12-29T06:32:12Z`, following dashboard edit to `transactions:read` only):** `POST /transaction/initialize` -> **`403`** (Paystack); `GET /transaction` and `GET /transaction/verify/T843408259044881` -> **`200`**; however, **`GET /customer?perPage=1` (`200`) and `GET /balance` (`200`) still returned HTTP 200** from Paystack upstream.
-- Because `GET /customer` and `GET /balance` still returned `200` in the live probe, we do **not** claim that Customer or Balance reads are currently blocked (Paystack may either require rotating/re-attaching a new restricted key or include those reads implicitly in Test Mode).
+## 3-Run Probe History
+
+| Probe | Run 1 (`f281741`, `06:04Z`, initial key, 0 txs) | Run 2 (`c7a9b9e`, `06:32Z`, edited key, 1 tx) | Run 3 (`18:12Z`, newly minted `transactions:read` key) |
+| --- | --- | --- | --- |
+| `GET /transaction` | `200` (0 txs) | `200` (1 tx, `test`) | `200` |
+| `GET /transaction/verify/T843408259044881` | *Pending* | `200` | `200` |
+| `GET /balance` | `200` | `200` | `200` |
+| `GET /customer?perPage=1` | `200` | `200` | `200` |
+| `POST /transaction/initialize` | `403` (Paystack) | `403` (Paystack) | `403` (Paystack) |
+| `POST /transaction` | `404` (upstream) | `404` (upstream) | `404` (upstream) |
+| Sprite Env Leak Count | `0` | `0` | `0` |
 
 ## Secret Leak Check (Inside Sprite)
-Recorded in [`evidence/phase0/secret_leak_check.json`](evidence/phase0/secret_leak_check.json):
 - Environment variable names matching secret/provider keywords (`paystack`, `gemini`, `google_api`, `api_key`, `secret`, or Paystack key prefixes): **0**
 - Environment variable values containing Paystack secret-key prefixes (test or live): **0**
-- `$HOME` dotfile matches for Paystack secret-key prefixes (test or live): **0**
-- **Result:** `0 / 0 / 0` — zero Paystack or Gemini credentials exist inside the Sprite environment or filesystem.
+- `$HOME` dotfile matches for Paystack secret-key prefixes (test or live, from Phase 0): **0**
 
 ## Honest Security Conclusions
-1. **Gateway is NOT read-only by HTTP method:** The Sprites 2 `custom_api` gateway forwarded all tested methods (`GET` and `POST`) upstream; every Paystack response carried Paystack/Cloudflare upstream headers (`server: cloudflare`, `x-amzn-requestid`, `cf-ray`). Do **not** label the gateway connector "read-only by method".
-2. **Write probe rejected upstream by Paystack's restricted key:** `POST /transaction/initialize` returned HTTP `403` directly from Paystack with `"This restricted key is not permitted to perform this action"`.
-3. **`POST /transaction` is NOT write-protection evidence:** It returned HTTP `404` with an empty body because Paystack has no `POST /transaction` route.
-4. **Read scope observation:** `transactions:read` permits transaction GET endpoints (`/transaction`, `/transaction/verify/{ref}`), which is expected; in addition, `GET /customer` and `GET /balance` also returned `200` during this probe.
-5. **Accurate Security Guarantee Statement:**
-   > **Zero-key credential isolation (the Paystack secret never enters the Sprite) + Paystack restricted-key permissions (the `POST /transaction/initialize` write probe was rejected with HTTP `403` upstream).**
-   
-   Do **not** claim "read-only connector" or "endpoint path scoping", and do **not** claim `/customer` or `/balance` are blocked until a live re-probe empirically returns `403` on those routes.
+1. **Zero-key credential isolation:** Neither the Paystack secret key nor the Gemini API key exists anywhere inside the Sprite environment, filesystem, or git repository. All upstream calls pass through the Sprites 2 gateway without Authorization headers.
+2. **Gateway is NOT read-only by HTTP method:** Every Paystack probe reached Paystack upstream (`server: cloudflare`, `x-amzn-requestid`, Paystack JSON error/response shapes). Do **not** label the gateway connector "read-only by method".
+3. **Write probe rejected upstream (`403`):** `POST /transaction/initialize` was rejected with HTTP `403` directly by Paystack's restricted key (`"This restricted key is not permitted to perform this action"`).
+4. **`POST /transaction` (`404`) is NOT write-blocking evidence:** Paystack has no `POST /transaction` route.
+5. **Plain statement on `GET /balance` and `GET /customer`:** Even after minting a brand-new Paystack restricted key with only `transactions:read` enabled and updating connector `9bKNjXnE4Whg6wextAY6dA`, Paystack upstream **still returned HTTP `200`** for both `GET /balance` and `GET /customer?perPage=1`. We therefore do **not** claim that Balance or Customer reads are blocked by Paystack on this key; we state honestly what was observed.
+6. **Accurate Security Guarantee Wording:**
+   > **Zero-key credential isolation + Paystack restricted-key scope (writes rejected upstream with HTTP `403` by Paystack, not by the Sprites gateway).**
 
 ## Gemini Connector Note
-- `models/gemini-2.5-flash` returned HTTP `404` (`NOT_FOUND`: retired for new users; upstream recommends `models/gemini-3.5-flash-lite`).
-- `models/gemini-3.5-flash-lite` succeeded with HTTP `200` and returned valid JSON (`{"ok": true}`) when called with `generationConfig.responseMimeType: "application/json"`.
+- `models/gemini-2.5-flash` returned HTTP `404` (`NOT_FOUND`: retired for new users).
+- `models/gemini-3.5-flash-lite` succeeded with HTTP `200` and structured JSON output (`responseMimeType: "application/json"`).
