@@ -1,0 +1,91 @@
+{
+  "restricted": [],
+  "connections": [
+    {
+      "id": "dggsAlt5WrESizCNarip8Q",
+      "description": "Gemini models via the Google Gemini Developer API",
+      "keywords": [
+        "google",
+        "gemini",
+        "antigravity"
+      ],
+      "username": null,
+      "connection_type": "api_key",
+      "scopes": null,
+      "updated_at": "2026-12-29T05:57:15.062320Z",
+      "access_policy": {
+        "name_prefix": "alertcheck"
+      },
+      "provider": "gemini",
+      "inserted_at": "2026-12-29T05:57:15.062320Z",
+      "provider_account_id": "gemini_5d371e5602db",
+      "provider_account_name": "Google Gemini",
+      "provider_info": {},
+      "user_id": null,
+      "token_expires_at": null,
+      "usage_snippet": "# Run inside a Sprite allowed to use this connector.\n\n# Generate content with Gemini\ncurl -X POST \"http://sprite.internal/v1/gateway/gemini/dggsAlt5WrESizCNarip8Q/v1beta/models/gemini-3.1-pro-preview:generateContent\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"contents\":[{\"parts\":[{\"text\":\"Hello!\"}]}]}'\n\n# Ask a yes/no question with the Decisions API\ncurl -X POST \"http://sprite.internal/v1/gateway/gemini/dggsAlt5WrESizCNarip8Q/v1beta/decisions\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"input\":\"The build failed twice on the same test before passing.\",\"model\":\"gemini-decision-1\",\"questions\":{\"is_flaky\":{\"instructions\":\"Does this describe a flaky test?\",\"type\":\"noul\"}}}'\n\n# List available models\ncurl \"http://sprite.internal/v1/gateway/gemini/dggsAlt5WrESizCNarip8Q/v1beta/models\"",
+      "notes": [],
+      "categories": [
+        "ai-inference"
+      ],
+      "display_name": "Google Gemini",
+      "gateway_base_url": "http://sprite.internal/v1/gateway/gemini/dggsAlt5WrESizCNarip8Q",
+      "upstream_host": "generativelanguage.googleapis.com",
+      "manage_url": "https://fly.io/dashboard/ogba-james/sprites/connectors/dggsAlt5WrESizCNarip8Q",
+      "request_scopes_url": "https://fly.io/dashboard/ogba-james/sprites/connectors/connect/gemini?scopes=",
+      "workspace_url": null
+    },
+    {
+      "id": "9bKNjXnE4Whg6wextAY6dA",
+      "description": "Connect any API with a token",
+      "keywords": [
+        "custom",
+        "http",
+        "rest",
+        "token"
+      ],
+      "username": null,
+      "connection_type": "oauth",
+      "scopes": null,
+      "updated_at": "2026-12-29T05:50:29.448154Z",
+      "access_policy": {
+        "name_prefix": "alertcheck"
+      },
+      "provider": "custom_api",
+      "inserted_at": "2026-12-29T05:50:29.448154Z",
+      "base_api_url": "https://api.paystack.co",
+      "provider_account_id": "Paystack",
+      "provider_account_name": "Paystack",
+      "provider_info": {
+        "auth_header_prefix": "Bearer",
+        "auth_method": "header",
+        "base_api_url": "https://api.paystack.co"
+      },
+      "user_id": null,
+      "token_expires_at": null,
+      "usage_snippet": "# Responses stream unchanged, including compressed content. Use --compressed\n# to let curl negotiate and decode compression. The gateway still filters\n# credentials, cookies, gateway identity and hop-by-hop headers, and manages\n# HTTP framing. Requests are limited to 32 MB; redirects are not followed by\n# the gateway. Custom API responses are not inspected for inference usage.\n# Query-parameter auth protects echoed keys instead of passing bytes through:\n# only identity/gzip responses are supported, and HTTP 206 is rejected.\n\n# Make a GET request through the gateway\ncurl \"http://sprite.internal/v1/gateway/custom_api/9bKNjXnE4Whg6wextAY6dA/your/endpoint\"\n\n# POST with JSON body\ncurl -X POST \"http://sprite.internal/v1/gateway/custom_api/9bKNjXnE4Whg6wextAY6dA/your/endpoint\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"key\": \"value\"}'",
+      "notes": [],
+      "auth_method": "header",
+      "categories": [],
+      "display_name": "Paystack",
+      "gateway_base_url": "http://sprite.internal/v1/gateway/custom_api/9bKNjXnE4Whg6wextAY6dA",
+      "upstream_host": "api.paystack.co",
+      "manage_url": "https://fly.io/dashboard/ogba-james/sprites/connectors/9bKNjXnE4Whg6wextAY6dA",
+      "request_scopes_url": "https://fly.io/dashboard/ogba-james/sprites/connectors/connect/custom_api?scopes=",
+      "workspace_url": null
+    }
+  ],
+  "feedback": {
+    "description": "Report a problem with a connector or the gateway to the Fly.io team: a request that should have worked, a wrong response, or connector documentation that disagrees with what it does. Send a JSON body (content-type: application/json) with category, note and request_id, the x-sprites-request-id response header of the gateway request it is about, and name the connector by provider, connection_id or both. Staff read every report but don't reply. Not for errors in your own code, and never include secrets, tokens or customer data.",
+    "fields": {
+      "connection_id": "The connection's id, when the report is about one connection.",
+      "category": "bug | documentation | feature_request | other",
+      "request_id": "The x-sprites-request-id response header of the gateway request this is about.",
+      "provider": "The connector's provider name, such as the one in its gateway URL.",
+      "note": "What happened, what you expected and what you were trying to do (at most 3500 characters). Never include secrets, tokens or customer data."
+    },
+    "method": "POST",
+    "url": "http://sprite.internal/v1/gateway/feedback",
+    "cite": "x-sprites-request-id"
+  }
+}

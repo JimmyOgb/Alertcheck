@@ -1,0 +1,117 @@
+{
+  "post_transaction_initialize": {
+    "http_code": 403,
+    "responder": "paystack",
+    "message": "This restricted key is not permitted to perform this action",
+    "body_parsed": {
+      "status": false,
+      "message": "This restricted key is not permitted to perform this action",
+      "meta": {
+        "nextStep": "Try again later"
+      },
+      "type": "api_error",
+      "code": "unknown"
+    },
+    "selected_headers": [
+      "HTTP/1.1 403 Forbidden",
+      "content-type: application/json; charset=utf-8",
+      "cf-ray: a7169b3bafa1d6c0-IAD",
+      "server: cloudflare",
+      "x-amzn-requestid: 44946c47-d8a6-4664-9135-907dd305243d",
+      "x-content-type-options: nosniff",
+      "x-amz-apigw-id: JIkHLFy7joEEVBA=",
+      "x-amzn-remapped-connection: keep-alive",
+      "x-amzn-remapped-content-length: 162",
+      "x-amzn-remapped-date: Tue, 29 Dec 2026 06:04:16 GMT",
+      "x-amzn-remapped-server: nginx",
+      "x-request-id: GPWkSEXHBu1B2q4hexAK",
+      "x-sprites-request-id: GPWkSEXHBu1B2q4hexAK"
+    ]
+  },
+  "post_transaction": {
+    "http_code": 404,
+    "responder": "unknown",
+    "message": "",
+    "body_parsed": "",
+    "selected_headers": [
+      "HTTP/1.1 404 Not Found",
+      "content-type: application/json",
+      "cf-ray: a7169b3e2bd475db-IAD",
+      "server: cloudflare",
+      "x-amzn-requestid: 6fb5089b-3110-4c15-8716-b182e1a9cfa0",
+      "x-content-type-options: nosniff",
+      "x-amz-apigw-id: JIkHPG-IDoEEYfQ=",
+      "x-amzn-remapped-connection: keep-alive",
+      "x-amzn-remapped-date: Tue, 29 Dec 2026 06:04:17 GMT",
+      "x-amzn-remapped-server: nginx",
+      "x-request-id: GPWkSF27Y63WrSIDZ7kE",
+      "x-sprites-request-id: GPWkSF27Y63WrSIDZ7kE"
+    ]
+  },
+  "get_customer": {
+    "http_code": 200,
+    "responder": "paystack",
+    "message": "Customers retrieved",
+    "body_parsed": {
+      "status": true,
+      "message": "Customers retrieved",
+      "data": [],
+      "meta": {
+        "total": 0,
+        "skipped": 0,
+        "perPage": 1,
+        "page": 1,
+        "pageCount": 0
+      }
+    },
+    "selected_headers": [
+      "HTTP/1.1 200 OK",
+      "content-type: application/json; charset=utf-8",
+      "cf-ray: a7169b3f8d22d7de-IAD",
+      "server: cloudflare",
+      "x-ratelimit-remaining: 100",
+      "x-content-type-options: nosniff",
+      "x-amz-apigw-id: JIkHREeLjoEEV3A=",
+      "x-amzn-remapped-connection: keep-alive",
+      "x-amzn-remapped-content-length: 123",
+      "x-amzn-remapped-date: Tue, 29 Dec 2026 06:04:17 GMT",
+      "x-amzn-remapped-server: nginx",
+      "x-amzn-requestid: 68b19455-47d3-478f-925a-36ebae4a0a59",
+      "x-ratelimit-limit: 100",
+      "x-request-id: GPWkSGr105Wyfr7lHUQF",
+      "x-sprites-request-id: GPWkSGr105Wyfr7lHUQF"
+    ]
+  },
+  "get_balance": {
+    "http_code": 200,
+    "responder": "paystack",
+    "message": "Balances retrieved",
+    "body_parsed": {
+      "status": true,
+      "message": "Balances retrieved",
+      "data": [
+        {
+          "currency": "NGN",
+          "balance": 0
+        }
+      ]
+    },
+    "selected_headers": [
+      "HTTP/1.1 200 OK",
+      "content-type: application/json; charset=utf-8",
+      "cf-ray: a7169b41294d25d1-IAD",
+      "server: cloudflare",
+      "x-ratelimit-remaining: 98",
+      "x-content-type-options: nosniff",
+      "x-amz-apigw-id: JIkHUG_lDoEEMYg=",
+      "x-amzn-remapped-connection: keep-alive",
+      "x-amzn-remapped-content-length: 86",
+      "x-amzn-remapped-date: Tue, 29 Dec 2026 06:04:17 GMT",
+      "x-amzn-remapped-server: nginx",
+      "x-amzn-requestid: 83cc64ca-68a8-44ed-b9fc-e4700cb7679b",
+      "x-ratelimit-limit: 100",
+      "x-request-id: GPWkSHqlIidRyJoJ1P0H",
+      "x-sprites-request-id: GPWkSHqlIidRyJoJ1P0H"
+    ]
+  }
+}

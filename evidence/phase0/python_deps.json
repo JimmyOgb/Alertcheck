@@ -1,0 +1,27 @@
+{
+  "python_version": "3.14.8",
+  "python_executable": "/usr/local/share/mise/installs/python/3.14.8/bin/python3",
+  "modules": {
+    "fastapi": {
+      "installed": false,
+      "version": null
+    },
+    "httpx": {
+      "installed": false,
+      "version": null
+    },
+    "uvicorn": {
+      "installed": false,
+      "version": null
+    },
+    "pytest": {
+      "installed": false,
+      "version": null
+    }
+  },
+  "pip": {
+    "returncode": 0,
+    "output": "pip 26.2.1 from /usr/local/share/mise/installs/python/3.14.8/lib/python3.14/site-packages/pip (python 3.14)"
+  },
+  "uv_path": "/usr/local/bin/uv"
+}

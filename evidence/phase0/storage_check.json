@@ -1,0 +1,9 @@
+{
+  "slash_data_exists": false,
+  "slash_data_writable": false,
+  "home_data_dir": "/home/sprite/data",
+  "home_data_writable": true,
+  "wal_result": "wal",
+  "roundtrip_ok": true,
+  "error": null
+}

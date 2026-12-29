@@ -1,0 +1,10 @@
+.env
+.env.*
+*.db
+*.db-wal
+*.db-shm
+data/
+evidence/**/raw/
+__pycache__/
+.venv/
+*.pyc
