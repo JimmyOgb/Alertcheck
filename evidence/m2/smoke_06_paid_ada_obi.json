@@ -1,0 +1,33 @@
+{
+  "http_code": 200,
+  "body": {
+    "verdict": "PAID",
+    "reason": "Verified unique unclaimed \u20a65,000.00 payment (T843408259044881) matched by full_name.",
+    "question": null,
+    "question_source": null,
+    "matched_transaction": {
+      "reference": "T843408259044881",
+      "amount_ngn": "5,000.00",
+      "paid_at": "2026-12-29T06:25:01.000Z",
+      "channel": "bank_transfer",
+      "sender_display": "Ada Obi \u00b7 a***@example.com",
+      "domain": "test"
+    },
+    "prior_claim": null,
+    "extracted_fields": {
+      "claimed_amount_ngn": "5000",
+      "currency": "NGN",
+      "sender_name": "Ada Obi",
+      "sender_email": null,
+      "claimed_time": null,
+      "possible_reference": null,
+      "prompt_injection_detected": false,
+      "extraction_notes": "Extracted amount and sender name successfully."
+    },
+    "parser_mode": "gemini",
+    "prompt_injection_detected": false,
+    "paystack_domain": "test",
+    "require_reference_mode": false,
+    "matched_by": "full_name"
+  }
+}

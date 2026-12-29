@@ -1,0 +1,25 @@
+{
+  "http_code": 200,
+  "body": {
+    "verdict": "NOT PAID",
+    "reason": "Paystack amount \u20a65,000.00 \u2260 expected \u20a65,001.00.",
+    "question": null,
+    "question_source": null,
+    "matched_transaction": null,
+    "prior_claim": null,
+    "extracted_fields": {
+      "claimed_amount_ngn": null,
+      "currency": null,
+      "sender_name": null,
+      "sender_email": null,
+      "claimed_time": null,
+      "possible_reference": null,
+      "prompt_injection_detected": false,
+      "extraction_notes": ""
+    },
+    "parser_mode": "none",
+    "prompt_injection_detected": false,
+    "paystack_domain": "test",
+    "require_reference_mode": false
+  }
+}

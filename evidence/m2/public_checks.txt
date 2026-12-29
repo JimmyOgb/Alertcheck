@@ -1,0 +1,33 @@
+=== Sprite Public URL Settings ===
+name: alertcheck
+url: https://alertcheck-capjk.sprites.app
+url_settings.auth: public
+service: http (port 8080, restart: always, ATTENDANT_PIN configured via Sprite service env)
+
+=== Checking https://alertcheck-capjk.sprites.app ===
+GET /health -> HTTP 200 | {"ok":true,"service":"alertcheck"}
+POST /api/verify (unauth) -> HTTP 401
+GET /api/sales (unauth) -> HTTP 401
+GET / -> HTTP 200
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AlertCheck — Payment Verifier</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+
+=== Checking https://http--alertcheck--default--ogba-james.sprites.app ===
+GET /health -> HTTP 200 | {"ok":true,"service":"alertcheck"}
+POST /api/verify (unauth) -> HTTP 401
+GET /api/sales (unauth) -> HTTP 401
+GET / -> HTTP 200
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AlertCheck — Payment Verifier</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>

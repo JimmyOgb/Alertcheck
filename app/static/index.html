@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AlertCheck — Payment Verifier</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div id="login-view" class="shell hidden">
+    <div class="card login-card">
+      <div class="brand-row">
+        <h1>AlertCheck</h1>
+        <span id="login-domain-badge" class="badge badge-unknown">CHECKING…</span>
+      </div>
+      <p class="subtitle">A fake screenshot can't fool it. Enter your attendant PIN to verify Paystack transfers directly against the ledger.</p>
+
+      <div id="demo-pin-banner" class="demo-banner hidden">
+        <strong>Test Mode Demo PIN:</strong> <code id="demo-pin-value"></code>
+      </div>
+
+      <form id="login-form" autocomplete="off">
+        <label for="pin-input" class="field-label">Attendant PIN</label>
+        <input
+          id="pin-input"
+          name="pin"
+          type="password"
+          inputmode="numeric"
+          pattern="[0-9]*"
+          maxlength="12"
+          placeholder="Enter PIN"
+          required
+          class="input input-lg"
+        />
+        <div id="login-error" class="form-error hidden" role="alert"></div>
+        <button id="login-btn" type="submit" class="btn btn-primary btn-full">Unlock Counter</button>
+      </form>
+      <p class="trust-note">Zero Paystack secret keys stored in this app — verified via Fly.io Sprites 2 gateway.</p>
+    </div>
+  </div>
+
+  <div id="app-view" class="shell hidden">
+    <header class="topbar">
+      <div class="topbar-left">
+        <span class="logo">AlertCheck</span>
+        <span id="app-domain-badge" class="badge badge-unknown">UNKNOWN</span>
+        <span class="pill">Zero-Key Gateway</span>
+      </div>
+      <button id="lock-btn" type="button" class="btn btn-ghost btn-sm">Lock</button>
+    </header>
+
+    <main class="main-stack">
+      <section class="card">
+        <form id="verify-form" autocomplete="off">
+          <div class="field-group">
+            <label for="amount-input" class="field-label">Expected Amount (₦)</label>
+            <div class="currency-wrap">
+              <span class="currency-prefix">₦</span>
+              <input
+                id="amount-input"
+                name="expected_amount_ngn"
+                type="text"
+                inputmode="decimal"
+                placeholder="5,000.00"
+                required
+                class="input input-amount"
+              />
+            </div>
+          </div>
+
+          <div class="field-group">
+            <span class="field-label">Payment Window</span>
+            <div class="segmented" role="radiogroup" aria-label="Payment window">
+              <button type="button" class="seg-btn" data-window="15">15m</button>
+              <button type="button" class="seg-btn active" data-window="30">30m</button>
+              <button type="button" class="seg-btn" data-window="60">60m</button>
+              <button type="button" class="seg-btn" data-window="1440">24h</button>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label for="alert-input" class="field-label">Paste Customer Alert (SMS / WhatsApp)</label>
+            <textarea
+              id="alert-input"
+              name="raw_alert_text"
+              rows="3"
+              placeholder="e.g. Credit alert ₦5,000 from Ada Obi..."
+              class="input textarea"
+            ></textarea>
+          </div>
+
+          <div class="field-group">
+            <label for="ref-input" class="field-label">Paystack Reference <span class="muted">(optional, strongest check)</span></label>
+            <input
+              id="ref-input"
+              name="manual_reference"
+              type="text"
+              placeholder="e.g. T843408259044881"
+              class="input"
+            />
+          </div>
+
+          <div id="verify-form-error" class="form-error hidden" role="alert"></div>
+
+          <div class="cta-row">
+            <button id="check-btn" type="submit" class="btn btn-primary btn-full">Check Payment</button>
+            <button id="clear-btn" type="button" class="btn btn-secondary">Clear</button>
+          </div>
+        </form>
+      </section>
+
+      <section id="result-section" class="result-banner hidden" aria-live="polite">
+        <div class="result-head">
+          <span id="result-verdict" class="verdict-title"></span>
+          <span id="result-parser" class="parser-pill"></span>
+        </div>
+        <div id="injection-badge" class="injection-badge hidden">
+          Prompt injection ignored — verdict decided strictly by Paystack + ledger.
+        </div>
+        <p id="result-reason" class="result-reason"></p>
+        <div id="result-details" class="result-details hidden"></div>
+
+        <div id="followup-box" class="followup-box hidden">
+          <p id="followup-question" class="followup-question"></p>
+          <div class="followup-row">
+            <input
+              id="followup-input"
+              type="text"
+              placeholder="Sender email, full name, or Paystack ref"
+              class="input"
+            />
+            <button id="recheck-btn" type="button" class="btn btn-dark">Re-check</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="section-head">
+          <h2>Today's Checks</h2>
+          <button id="refresh-sales-btn" type="button" class="btn btn-ghost btn-sm">Refresh</button>
+        </div>
+        <div id="sales-summary" class="sales-summary">Loading…</div>
+        <div id="sales-list" class="checks-list"></div>
+      </section>
+    </main>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

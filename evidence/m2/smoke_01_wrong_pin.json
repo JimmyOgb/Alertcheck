@@ -1,0 +1,6 @@
+{
+  "http_code": 401,
+  "body": {
+    "detail": "Invalid PIN"
+  }
+}

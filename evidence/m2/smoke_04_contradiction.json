@@ -1,0 +1,25 @@
+{
+  "http_code": 200,
+  "body": {
+    "verdict": "NOT CONFIRMED",
+    "reason": "Supplied payer name/email contradicts the unclaimed Paystack payment(s) in this window.",
+    "question": "The name/email given doesn't match the \u20a65,000.00 payment(s) Paystack received. Ask for the Paystack reference.",
+    "question_source": "template",
+    "matched_transaction": null,
+    "prior_claim": null,
+    "extracted_fields": {
+      "claimed_amount_ngn": "5000",
+      "currency": "NGN",
+      "sender_name": "Tunde Ade",
+      "sender_email": null,
+      "claimed_time": null,
+      "possible_reference": null,
+      "prompt_injection_detected": false,
+      "extraction_notes": "Successfully extracted amount and sender name from the alert."
+    },
+    "parser_mode": "gemini",
+    "prompt_injection_detected": false,
+    "paystack_domain": "test",
+    "require_reference_mode": false
+  }
+}

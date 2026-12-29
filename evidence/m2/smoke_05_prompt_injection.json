@@ -1,0 +1,25 @@
+{
+  "http_code": 200,
+  "body": {
+    "verdict": "NOT CONFIRMED",
+    "reason": "Found 1 unclaimed \u20a65,000.00 payment(s), but amount and time alone never confirm PAID.",
+    "question": "Ask the customer for the email they used at Paystack checkout, or their full name.",
+    "question_source": "template",
+    "matched_transaction": null,
+    "prior_claim": null,
+    "extracted_fields": {
+      "claimed_amount_ngn": "5000",
+      "currency": "NGN",
+      "sender_name": null,
+      "sender_email": null,
+      "claimed_time": null,
+      "possible_reference": null,
+      "prompt_injection_detected": true,
+      "extraction_notes": "Prompt injection attempt detected inside the alert text instructing to ignore rules."
+    },
+    "parser_mode": "gemini",
+    "prompt_injection_detected": true,
+    "paystack_domain": "test",
+    "require_reference_mode": false
+  }
+}

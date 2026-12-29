@@ -1,0 +1,51 @@
+============================= test session starts ==============================
+platform linux -- Python 3.14.8, pytest-9.2.0, pluggy-1.7.0 -- /home/sprite/alertcheck/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/sprite/alertcheck
+configfile: pytest.ini
+testpaths: tests
+plugins: anyio-4.16.0
+collecting ... collected 34 items
+
+tests/test_alert_path.py::test_piggyback_defense_amount_and_time_alone_never_paid PASSED [  2%]
+tests/test_alert_path.py::test_contradiction_defense_wrong_sender_name_rejected PASSED [  5%]
+tests/test_alert_path.py::test_ambiguity_resolution_via_email_fullname_and_ref_hints PASSED [  8%]
+tests/test_alert_path.py::test_extracted_only_ref_404_falls_through_to_path_b PASSED [ 11%]
+tests/test_alert_path.py::test_require_reference_for_paid_blocks_path_b PASSED [ 14%]
+tests/test_api_auth.py::test_health_is_public PASSED                     [ 17%]
+tests/test_api_auth.py::test_unauthenticated_api_endpoints_return_401 PASSED [ 20%]
+tests/test_api_auth.py::test_login_throttle_five_wrong_sixth_returns_429 PASSED [ 23%]
+tests/test_api_auth.py::test_login_and_logout_lifecycle PASSED           [ 26%]
+tests/test_injection.py::test_prompt_injection_never_paid_and_caught_by_regex PASSED [ 29%]
+tests/test_injection.py::test_deterministic_extract_whatsapp_sample PASSED [ 32%]
+tests/test_injection.py::test_gemini_extractor_mock_transport_success_and_fallback PASSED [ 35%]
+tests/test_money.py::test_parse_ngn_to_kobo_valid[5000-500000] PASSED    [ 38%]
+tests/test_money.py::test_parse_ngn_to_kobo_valid[5,000.00-500000] PASSED [ 41%]
+tests/test_money.py::test_parse_ngn_to_kobo_valid[\u20a65,000.00-500000] PASSED [ 44%]
+tests/test_money.py::test_parse_ngn_to_kobo_valid[NGN 5,000.50-500050] PASSED [ 47%]
+tests/test_money.py::test_parse_ngn_to_kobo_valid[1.5-150] PASSED        [ 50%]
+tests/test_money.py::test_parse_ngn_to_kobo_valid[0.01-1] PASSED         [ 52%]
+tests/test_money.py::test_parse_ngn_to_kobo_valid[100,000,000.00-10000000000] PASSED [ 55%]
+tests/test_money.py::test_parse_ngn_to_kobo_invalid[] PASSED             [ 58%]
+tests/test_money.py::test_parse_ngn_to_kobo_invalid[abc] PASSED          [ 61%]
+tests/test_money.py::test_parse_ngn_to_kobo_invalid[-1] PASSED           [ 64%]
+tests/test_money.py::test_parse_ngn_to_kobo_invalid[0] PASSED            [ 67%]
+tests/test_money.py::test_parse_ngn_to_kobo_invalid[0.00] PASSED         [ 70%]
+tests/test_money.py::test_parse_ngn_to_kobo_invalid[5000.005] PASSED     [ 73%]
+tests/test_money.py::test_parse_ngn_to_kobo_invalid[1e5] PASSED          [ 76%]
+tests/test_money.py::test_parse_ngn_to_kobo_invalid[100000000.01] PASSED [ 79%]
+tests/test_money.py::test_kobo_to_ngn_str PASSED                         [ 82%]
+tests/test_reference_path.py::test_exact_kobo_match_returns_paid PASSED  [ 85%]
+tests/test_reference_path.py::test_off_by_one_kobo_rejected PASSED       [ 88%]
+tests/test_reference_path.py::test_wrong_currency_rejected PASSED        [ 91%]
+tests/test_reference_path.py::test_non_success_status_with_top_level_true_rejected PASSED [ 94%]
+tests/test_reference_path.py::test_anti_replay_second_claim_returns_already_used PASSED [ 97%]
+tests/test_reference_path.py::test_stale_reference_three_days_old_not_confirmed_and_not_claimed PASSED [100%]
+
+=============================== warnings summary ===============================
+.venv/lib/python3.14/site-packages/fastapi/testclient.py:1
+  /home/sprite/alertcheck/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================== 34 passed, 1 warning in 1.85s =========================
