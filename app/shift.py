@@ -153,12 +153,23 @@ def build_report(
     }
 
 
+def _latest_created_checkpoint(conn: sqlite3.Connection) -> tuple[dict[str, Any], datetime] | None:
+    for row in ledger.list_shift_reports(conn, limit=15):
+        cp = row.get("checkpoint")
+        if isinstance(cp, dict) and cp.get("status") == "created" and cp.get("id"):
+            closed_dt = parse_paid_at(row.get("closed_at"))
+            if closed_dt is not None:
+                return cp, closed_dt
+    return None
+
+
 def close_shift(
     conn: sqlite3.Connection,
     paystack: Any,
     wat_date: str | None = None,
     checkpoint_fn: CheckpointFn | None = None,
     now: datetime | None = None,
+    checkpoint_cooldown_seconds: int = 0,
 ) -> dict[str, Any]:
     now_utc = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
     report = build_report(conn, paystack, wat_date=wat_date, now=now_utc)
@@ -169,14 +180,38 @@ def close_shift(
     ledger.wal_checkpoint(conn)
 
     cp_id = f"shift-{target_date}-{now_utc.strftime('%H%M%S')}"
-    if checkpoint_fn is not None:
-        cp_result = checkpoint_fn(cp_id)
-    else:
-        cp_result = {
-            "id": cp_id,
-            "status": "skipped",
-            "output": "checkpoint skipped by caller",
-        }
+    cp_result: dict[str, Any] | None = None
+
+    if (
+        checkpoint_fn is not None
+        and checkpoint_cooldown_seconds > 0
+        and str(report.get("paystack_domain") or "").lower() == "test"
+    ):
+        prev = _latest_created_checkpoint(conn)
+        if prev is not None:
+            prev_cp, prev_dt = prev
+            elapsed = (now_utc - prev_dt).total_seconds()
+            if 0 <= elapsed < checkpoint_cooldown_seconds:
+                remaining = max(1, int(checkpoint_cooldown_seconds - elapsed))
+                cp_result = {
+                    "id": str(prev_cp["id"]),
+                    "status": "cooldown",
+                    "cooldown_seconds_remaining": remaining,
+                    "output": (
+                        f"Test Mode checkpoint cooldown active ({remaining}s remaining); "
+                        f"reusing latest snapshot {prev_cp['id']}."
+                    ),
+                }
+
+    if cp_result is None:
+        if checkpoint_fn is not None:
+            cp_result = checkpoint_fn(cp_id)
+        else:
+            cp_result = {
+                "id": cp_id,
+                "status": "skipped",
+                "output": "checkpoint skipped by caller",
+            }
 
     report_with_cp = dict(report)
     report_with_cp["closed_at"] = closed_at

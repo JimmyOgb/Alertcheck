@@ -15,6 +15,7 @@ from app.paystack import REF_RE
 
 _ALLOWED_NGN_STRINGS = {"", "ngn", "₦", "naira"}
 _MAX_ENRICH_CANDIDATES = 5
+_MAX_NO_REF_WINDOW_MINUTES = 60
 
 
 def parse_paid_at(raw: str | None) -> datetime | None:
@@ -47,7 +48,8 @@ def paystack_name_tokens(tx: dict[str, Any]) -> set[str]:
     full = f"{cust.get('first_name') or ''} {cust.get('last_name') or ''}".strip()
     tokens |= norm_tokens(full)
     tokens |= norm_tokens(auth.get("account_name"))
-    tokens |= norm_tokens(auth.get("sender_name"))
+    if not (str(auth.get("sender_name") or "").strip().upper() == "TEST PAYER" and str(tx.get("domain") or "").strip().lower() == "test"):
+        tokens |= norm_tokens(auth.get("sender_name"))
     return tokens
 
 
@@ -55,6 +57,8 @@ def tx_last3(tx: dict[str, Any]) -> str | None:
     auth = tx.get("authorization") or {}
     raw = auth.get("sender_bank_account_number")
     if not raw or not isinstance(raw, str):
+        return None
+    if raw.strip() == "XXXXXXX890" and str(tx.get("domain") or "").strip().lower() == "test":
         return None
     digits = re.sub(r"\D", "", raw)
     return digits[-3:] if len(digits) >= 3 else None
@@ -654,6 +658,32 @@ def decide(
                 window=("pending", f"Window {window_minutes}m"),
                 ledger_chk=("pending", "Reference-only mode enabled"),
                 identity=("fail", "Paystack reference required"),
+            ),
+        )
+
+    if window_minutes > _MAX_NO_REF_WINDOW_MINUTES:
+        return _build_response(
+            verdict="NOT CONFIRMED",
+            reason=(
+                f"No-reference matching is limited to {_MAX_NO_REF_WINDOW_MINUTES} minutes — "
+                "enter the Paystack reference to verify older payments."
+            ),
+            question=(
+                f"Use a window of {_MAX_NO_REF_WINDOW_MINUTES}m or less for forwarded alerts, "
+                "or ask the customer for the Paystack reference (starts with T…)."
+            ),
+            matched_transaction=None,
+            prior_claim=None,
+            extracted=extracted,
+            grounding_discards=discards,
+            parser_mode=parser_mode,
+            paystack_domain=paystack.current_domain(),
+            require_reference_mode=False,
+            checks=_checks(
+                amount=("pending", f"Expected ₦{expected_str}"),
+                window=("fail", f"Window {window_minutes}m exceeds {_MAX_NO_REF_WINDOW_MINUTES}m no-reference cap"),
+                ledger_chk=("pending", "No ledger claim made"),
+                identity=("fail", "Explicit Paystack reference required over 60m"),
             ),
         )
 

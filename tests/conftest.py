@@ -58,6 +58,7 @@ def make_client(make_settings: Callable[..., Settings]) -> Callable[..., TestCli
         client_ip_source: str = "peer",
         checkpoint_fn: CheckpointFn | None = None,
         authenticated: bool = True,
+        domain: str = "test",
         db_name: str = "alertcheck_test.db",
     ) -> TestClient:
         settings = make_settings(
@@ -66,7 +67,7 @@ def make_client(make_settings: Callable[..., Settings]) -> Callable[..., TestCli
             client_ip_source=client_ip_source,
             db_name=db_name,
         )
-        ps = FakePaystack(txs=txs or [], verify_overrides=verify_overrides)
+        ps = FakePaystack(txs=txs or [], verify_overrides=verify_overrides, domain=domain)
         ext = extractor or FakeExtractor()
         app = create_app(settings=settings, paystack=ps, extractor=ext, checkpoint_fn=checkpoint_fn)
         client = TestClient(app)

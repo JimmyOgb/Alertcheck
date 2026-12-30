@@ -358,3 +358,215 @@ def test_proof_endpoint_public_no_secrets(make_client) -> None:
     assert body["ledger"]["journal_mode"] == "wal"
     assert "env_leak" in body
     assert "connectors" in body
+
+
+def test_test_mode_placeholders_890_and_test_payer_rejected(make_client) -> None:
+    # Paystack Test Mode populates generic sender_name="TEST PAYER" & sender_account="XXXXXXX890"
+    tx = make_tx(
+        "T500000000000001",
+        amount=500000,
+        first=None,
+        last=None,
+        email="buyer@example.com",
+        domain="test",
+        sender_name="TEST PAYER",
+        sender_account="XXXXXXX890",
+    )
+
+    # 1) Hint "890" in Test Mode -> MUST NOT match (NOT CONFIRMED)
+    c_890 = make_client(
+        txs=[tx],
+        extractor=FakeExtractor({"claimed_amount_ngn": "5000", "currency": "NGN"}),
+        domain="test",
+        db_name="placeholder_890_test.db",
+    )
+    r_890 = c_890.post(
+        "/api/verify",
+        json={
+            "expected_amount_ngn": "5000",
+            "raw_alert_text": "Credit alert ₦5,000",
+            "clarification_hint": "890",
+            "window_minutes": 30,
+        },
+    )
+    assert r_890.status_code == 200
+    assert r_890.json()["verdict"] == "NOT CONFIRMED"
+    assert len(c_890.get("/api/sales").json()["claimed_sales"]) == 0
+
+    # 2) Alert name "TEST PAYER" in Test Mode -> MUST NOT match (NOT CONFIRMED)
+    c_tp = make_client(
+        txs=[tx],
+        extractor=FakeExtractor({"claimed_amount_ngn": "5000", "currency": "NGN", "sender_name": "TEST PAYER"}),
+        domain="test",
+        db_name="placeholder_tp_test.db",
+    )
+    r_tp = c_tp.post(
+        "/api/verify",
+        json={
+            "expected_amount_ngn": "5000",
+            "raw_alert_text": "₦5,000 transfer from TEST PAYER",
+            "window_minutes": 30,
+        },
+    )
+    assert r_tp.status_code == 200
+    assert r_tp.json()["verdict"] == "NOT CONFIRMED"
+    assert len(c_tp.get("/api/sales").json()["claimed_sales"]) == 0
+
+
+def test_live_mode_last3_890_and_sender_name_still_match(make_client) -> None:
+    tx_890 = make_tx(
+        "T500000000000002",
+        amount=500000,
+        first=None,
+        last=None,
+        email="buyer@example.com",
+        domain="live",
+        sender_name="CHIDI OKAFOR",
+        sender_account="XXXXXXX890",
+    )
+    c1 = make_client(
+        txs=[tx_890],
+        extractor=FakeExtractor({"claimed_amount_ngn": "5000", "currency": "NGN"}),
+        domain="live",
+        db_name="live_890.db",
+    )
+    r1 = c1.post(
+        "/api/verify",
+        json={
+            "expected_amount_ngn": "5000",
+            "raw_alert_text": "Credit alert ₦5,000",
+            "clarification_hint": "890",
+            "window_minutes": 30,
+        },
+    )
+    assert r1.status_code == 200
+    assert r1.json()["verdict"] == "PAID"
+    assert r1.json()["matched_by"] == "account_last3"
+
+    tx_name = make_tx(
+        "T500000000000003",
+        amount=500000,
+        first=None,
+        last=None,
+        email="buyer@example.com",
+        domain="live",
+        sender_name="CHIDI OKAFOR",
+        sender_account="XXXXXXX417",
+    )
+    c2 = make_client(
+        txs=[tx_name],
+        extractor=FakeExtractor({"claimed_amount_ngn": "5000", "currency": "NGN", "sender_name": "Chidi Okafor"}),
+        domain="live",
+        db_name="live_name.db",
+    )
+    r2 = c2.post(
+        "/api/verify",
+        json={
+            "expected_amount_ngn": "5000",
+            "raw_alert_text": "₦5,000 from Chidi Okafor",
+            "window_minutes": 30,
+        },
+    )
+    assert r2.status_code == 200
+    assert r2.json()["verdict"] == "PAID"
+    assert r2.json()["matched_by"] == "full_name"
+
+
+def test_no_reference_window_capped_at_60_minutes(make_client) -> None:
+    tx = make_tx("T500000000000010", amount=500000, first="Ada", last="Obi", minutes_ago=120)
+    ext = FakeExtractor({"claimed_amount_ngn": "5000", "currency": "NGN", "sender_name": "Ada Obi"})
+    client = make_client(txs=[tx], extractor=ext)
+
+    # 24h (1440m) without reference -> blocked at 60m cap
+    r_noref = client.post(
+        "/api/verify",
+        json={
+            "expected_amount_ngn": "5000",
+            "raw_alert_text": "₦5,000 from Ada Obi",
+            "window_minutes": 1440,
+        },
+    )
+    assert r_noref.status_code == 200
+    b_noref = r_noref.json()
+    assert b_noref["verdict"] == "NOT CONFIRMED"
+    assert "60 minutes" in b_noref["reason"]
+    assert len(client.get("/api/sales").json()["claimed_sales"]) == 0
+
+    # Same 24h window WITH explicit Paystack reference -> allowed and returns PAID
+    r_ref = client.post(
+        "/api/verify",
+        json={
+            "expected_amount_ngn": "5000",
+            "manual_reference": "T500000000000010",
+            "window_minutes": 1440,
+        },
+    )
+    assert r_ref.status_code == 200
+    assert r_ref.json()["verdict"] == "PAID"
+
+
+def test_shift_close_checkpoint_cooldown_in_test_mode_only(make_client) -> None:
+    calls: list[str] = []
+
+    def fake_cp(cp_id: str) -> dict:
+        calls.append(cp_id)
+        return {"id": cp_id, "status": "created", "output": "ok"}
+
+    # Test Mode: first close creates checkpoint; second immediate close reuses latest ID under 5m cooldown
+    c_test = make_client(txs=[make_tx("T500000000000020", domain="test")], checkpoint_fn=fake_cp, domain="test", db_name="cp_test.db")
+    r1 = c_test.post("/api/shift-report/close", json={})
+    assert r1.status_code == 200
+    cp1 = r1.json()["checkpoint"]
+    assert cp1["status"] == "created"
+    assert len(calls) == 1
+
+    r2 = c_test.post("/api/shift-report/close", json={})
+    assert r2.status_code == 200
+    b2 = r2.json()
+    assert b2["checkpoint"]["status"] == "cooldown"
+    assert b2["checkpoint"]["id"] == cp1["id"]
+    assert b2["report"]["paystack_domain"] == "test"
+    assert len(calls) == 1  # checkpoint_fn NOT invoked again during cooldown
+
+    # Live Mode: no 5m cooldown — every close calls checkpoint_fn
+    live_calls: list[str] = []
+
+    def live_cp(cp_id: str) -> dict:
+        live_calls.append(cp_id)
+        return {"id": cp_id, "status": "created", "output": "ok"}
+
+    c_live = make_client(txs=[make_tx("T500000000000021", domain="live")], checkpoint_fn=live_cp, domain="live", db_name="cp_live.db")
+    assert c_live.post("/api/shift-report/close", json={}).json()["checkpoint"]["status"] == "created"
+    assert c_live.post("/api/shift-report/close", json={}).json()["checkpoint"]["status"] == "created"
+    assert len(live_calls) == 2
+
+
+def test_global_lockout_disabled_in_test_mode_but_enforced_in_live_mode(make_client) -> None:
+    # Test Mode: per-IP lockout stays active, but 50 fails across distinct IPs do NOT lock out a fresh judge IP
+    c_test = make_client(authenticated=False, pin="4321", client_ip_source="xff-rightmost", domain="test", db_name="gl_test.db")
+    for i in range(52):
+        ip = f"198.51.100.{(i % 200) + 1}"
+        r = c_test.post("/api/auth/login", json={"pin": "0000"}, headers={"X-Forwarded-For": ip})
+        assert r.status_code == 401
+
+    # Fresh judge IP succeeds cleanly in Test Mode
+    r_judge = c_test.post("/api/auth/login", json={"pin": "4321"}, headers={"X-Forwarded-For": "203.0.113.99"})
+    assert r_judge.status_code == 200
+
+    # Same IP hitting 5 fails STILL gets per-IP 429 in Test Mode
+    for _ in range(5):
+        assert c_test.post("/api/auth/login", json={"pin": "0000"}, headers={"X-Forwarded-For": "203.0.113.10"}).status_code == 401
+    r_ip_lock = c_test.post("/api/auth/login", json={"pin": "4321"}, headers={"X-Forwarded-For": "203.0.113.10"})
+    assert r_ip_lock.status_code == 429
+    assert r_ip_lock.json()["detail"]["scope"] == "client"
+
+    # Live Mode: 50 fails across distinct IPs DOES trigger global 429 lockout
+    c_live = make_client(authenticated=False, pin="4321", client_ip_source="xff-rightmost", domain="live", db_name="gl_live.db")
+    for i in range(50):
+        ip = f"198.51.100.{(i % 200) + 1}"
+        r = c_live.post("/api/auth/login", json={"pin": "0000"}, headers={"X-Forwarded-For": ip})
+        assert r.status_code == 401
+
+    r_live_lock = c_live.post("/api/auth/login", json={"pin": "4321"}, headers={"X-Forwarded-For": "203.0.113.200"})
+    assert r_live_lock.status_code == 429
+    assert r_live_lock.json()["detail"]["scope"] == "global"

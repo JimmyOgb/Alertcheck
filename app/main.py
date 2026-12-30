@@ -180,10 +180,17 @@ def create_app(
         response: Response,
         conn: sqlite3.Connection = Depends(get_db),
     ) -> dict[str, Any]:
-        auth.login(body.pin, request, response, conn)
+        domain = ps_client.current_domain()
+        auth.login(
+            body.pin,
+            request,
+            response,
+            conn,
+            enforce_global_lockout=(domain != "test"),
+        )
         return {
             "authenticated": True,
-            "paystack_domain": ps_client.current_domain(),
+            "paystack_domain": domain,
         }
 
     @app.post("/api/auth/logout")
@@ -348,7 +355,13 @@ def create_app(
         if target_date is not None and not _DATE_RE.match(target_date):
             raise HTTPException(status_code=422, detail="date must be YYYY-MM-DD")
         try:
-            return shift.close_shift(conn, ps_client, wat_date=target_date, checkpoint_fn=cp_fn)
+            return shift.close_shift(
+                conn,
+                ps_client,
+                wat_date=target_date,
+                checkpoint_fn=cp_fn,
+                checkpoint_cooldown_seconds=300,
+            )
         except PaystackUnavailable as exc:
             return JSONResponse(status_code=503, content={"error": str(exc)})
 

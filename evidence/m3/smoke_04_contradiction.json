@@ -2,8 +2,8 @@
   "http_code": 200,
   "body": {
     "verdict": "NOT CONFIRMED",
-    "reason": "No unclaimed successful \u20a65,000.00 payment found in the last 1440 minutes.",
-    "question": "No unclaimed \u20a65,000.00 payment in the last 1440 min. Ask the customer for the Paystack reference (starts with T\u2026) or wait 1 minute and re-check.",
+    "reason": "No unclaimed successful \u20a65,000.00 payment found in the last 60 minutes.",
+    "question": "No unclaimed \u20a65,000.00 payment in the last 60 min. Ask the customer for the Paystack reference (starts with T\u2026) or wait 1 minute and re-check.",
     "question_source": "template",
     "matched_transaction": null,
     "prior_claim": null,
@@ -15,7 +15,7 @@
       "claimed_time": null,
       "possible_reference": null,
       "prompt_injection_detected": false,
-      "extraction_notes": "Successfully extracted claimed amount and sender name from the alert text.",
+      "extraction_notes": "Successfully extracted amount and sender name from the alert.",
       "sender_account_last3": null
     },
     "grounding_discards": [],
@@ -26,11 +26,11 @@
       },
       "window": {
         "status": "pending",
-        "detail": "Checked last 1440m"
+        "detail": "Checked last 60m"
       },
       "ledger": {
         "status": "pending",
-        "detail": "1 already-claimed in window"
+        "detail": "0 already-claimed in window"
       },
       "identity": {
         "status": "pending",

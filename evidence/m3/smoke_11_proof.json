@@ -12,12 +12,12 @@
     "ledger": {
       "db_path": "/home/sprite/data/alertcheck.db",
       "journal_mode": "wal",
-      "claimed_sales": 1,
-      "verification_attempts": 12,
-      "shift_reports": 1,
+      "claimed_sales": 4,
+      "verification_attempts": 27,
+      "shift_reports": 5,
       "oldest_claim_at": "2026-12-29T17:55:50Z"
     },
-    "process_started_at": "2026-12-29T23:06:38Z",
+    "process_started_at": "2026-12-30T06:44:17Z",
     "sprite_info": {
       "name": "alertcheck",
       "services": {
@@ -27,9 +27,9 @@
       }
     },
     "latest_checkpoint": {
-      "id": "shift-2026-12-30-232031",
+      "id": "shift-2026-12-30-051904",
       "status": "created",
-      "output": "{\"checkpoint_id\":\"cp:czItd3hCSFpldUhlSkpxb0hpanlSNEVlaC1yb290ZnMta3plNzB3bmxq:shift-2026-12-30-232031\",\"drives\":[{\"checkpoint_id\":null,\"created_at\":null,\"drive_id\":null,\"generation_id\":null,\"id\":\"cp:czItd3hCSFpldUhlSkpxb0hpanlSNEVlaC1yb290ZnMta3plNzB3bmxq:shift-2026-12-30-232031\",\"local_id\":\"shift-2026-12-30-232031\",\"name\":null,\"owner_meta\":null,\"runtime\":null,\"source_volume_id\":null,\"volume_id\":\"s2-wxBHZeuHeJJqoHijyR4Eeh-rootfs-kze70wnlj\"}],\"id\":\"cp:czItd3hCSFpldUhlSkpxb0hpanlSNEVlaC1yb290ZnMta"
+      "output": "{\"checkpoint_id\":\"cp:czItd3hCSFpldUhlSkpxb0hpanlSNEVlaC1yb290ZnMta3plNzB3bmxq:shift-2026-12-30-051904\",\"drives\":[{\"checkpoint_id\":null,\"created_at\":null,\"drive_id\":null,\"generation_id\":null,\"id\":\"cp:czItd3hCSFpldUhlSkpxb0hpanlSNEVlaC1yb290ZnMta3plNzB3bmxq:shift-2026-12-30-051904\",\"local_id\":\"shift-2026-12-30-051904\",\"name\":null,\"owner_meta\":null,\"runtime\":null,\"source_volume_id\":null,\"volume_id\":\"s2-wxBHZeuHeJJqoHijyR4Eeh-rootfs-kze70wnlj\"}],\"id\":\"cp:czItd3hCSFpldUhlSkpxb0hpanlSNEVlaC1yb290ZnMta"
     },
     "security_probe": {
       "probed_at_utc": "2026-12-29T23:20:34.417426+00:00",

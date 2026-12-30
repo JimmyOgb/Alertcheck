@@ -37,7 +37,7 @@
         <h1 class="hero-title">Verify the transfer,<br /><em>not the screenshot.</em></h1>
         <p class="hero-copy">
           Shop attendants paste the customer's bank alert and enter the expected sale amount.
-          AlertCheck queries Paystack directly through a zero-key gateway and locks each payment in an anti-replay ledger — a fake alert or a reused receipt can't pass.
+          AlertCheck queries Paystack directly through a zero-key gateway and locks each payment in an anti-replay ledger — <strong>PAID</strong> requires a matching, unclaimed Paystack record.
         </p>
 
         <div class="proof-strip" aria-label="Live runtime security proof">
@@ -174,7 +174,7 @@
                   name="raw_alert_text"
                   rows="3"
                   maxlength="4000"
-                  placeholder="Paste forwarded SMS or WhatsApp credit alert (e.g. ₦5,000 from Ada Obi, acct 012****890)..."
+                  placeholder="Paste forwarded SMS or WhatsApp credit alert (e.g. ₦5,000 from Ada Obi, acct 012****417)..."
                   class="input textarea"
                 ></textarea>
               </div>

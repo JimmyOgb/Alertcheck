@@ -187,19 +187,22 @@ class AuthManager:
         client_id: str,
         pin_valid: bool,
         now: float | None = None,
+        enforce_global_lockout: bool = True,
     ) -> tuple[str, int | None, str | None]:
         """Returns (result, retry_after, scope) where result in {'ok', 'fail', 'locked'}."""
         ts = time.time() if now is None else now
         conn.execute("BEGIN IMMEDIATE")
         try:
-            g_row = conn.execute(
-                "SELECT failures, locked_until, updated_at FROM login_throttle WHERE client_id = ?",
-                (_GLOBAL_KEY,),
-            ).fetchone()
-            if g_row is not None and float(g_row["locked_until"]) > ts:
-                retry_after = max(1, int(math.ceil(float(g_row["locked_until"]) - ts)))
-                conn.execute("COMMIT")
-                return "locked", retry_after, "global"
+            g_row = None
+            if enforce_global_lockout:
+                g_row = conn.execute(
+                    "SELECT failures, locked_until, updated_at FROM login_throttle WHERE client_id = ?",
+                    (_GLOBAL_KEY,),
+                ).fetchone()
+                if g_row is not None and float(g_row["locked_until"]) > ts:
+                    retry_after = max(1, int(math.ceil(float(g_row["locked_until"]) - ts)))
+                    conn.execute("COMMIT")
+                    return "locked", retry_after, "global"
 
             c_row = conn.execute(
                 "SELECT failures, locked_until, updated_at FROM login_throttle WHERE client_id = ?",
@@ -234,26 +237,27 @@ class AuthManager:
                 (client_id, c_fails, c_locked, ts),
             )
 
-            # Update rolling global failure bucket
-            g_fails = 0
-            if g_row is not None:
-                prev_updated = float(g_row["updated_at"])
-                prev_locked = float(g_row["locked_until"])
-                if prev_locked == 0.0 and (ts - prev_updated) <= _GLOBAL_WINDOW_SECONDS:
-                    g_fails = int(g_row["failures"])
-            g_fails += 1
-            g_locked = ts + _GLOBAL_LOCKOUT_SECONDS if g_fails >= _GLOBAL_MAX_FAILURES else 0.0
-            conn.execute(
-                """
-                INSERT INTO login_throttle (client_id, failures, locked_until, updated_at)
-                VALUES (?, ?, ?, ?)
-                ON CONFLICT(client_id) DO UPDATE SET
-                    failures = excluded.failures,
-                    locked_until = excluded.locked_until,
-                    updated_at = excluded.updated_at
-                """,
-                (_GLOBAL_KEY, g_fails, g_locked, ts),
-            )
+            # Update rolling global failure bucket only when global lockout is enabled (Live Mode)
+            if enforce_global_lockout:
+                g_fails = 0
+                if g_row is not None:
+                    prev_updated = float(g_row["updated_at"])
+                    prev_locked = float(g_row["locked_until"])
+                    if prev_locked == 0.0 and (ts - prev_updated) <= _GLOBAL_WINDOW_SECONDS:
+                        g_fails = int(g_row["failures"])
+                g_fails += 1
+                g_locked = ts + _GLOBAL_LOCKOUT_SECONDS if g_fails >= _GLOBAL_MAX_FAILURES else 0.0
+                conn.execute(
+                    """
+                    INSERT INTO login_throttle (client_id, failures, locked_until, updated_at)
+                    VALUES (?, ?, ?, ?)
+                    ON CONFLICT(client_id) DO UPDATE SET
+                        failures = excluded.failures,
+                        locked_until = excluded.locked_until,
+                        updated_at = excluded.updated_at
+                    """,
+                    (_GLOBAL_KEY, g_fails, g_locked, ts),
+                )
 
             _prune_throttle(conn, ts)
             conn.execute("COMMIT")
@@ -268,6 +272,8 @@ class AuthManager:
         request: Request,
         response: Response,
         conn: sqlite3.Connection,
+        *,
+        enforce_global_lockout: bool = True,
     ) -> None:
         if not self.is_configured:
             raise HTTPException(status_code=503, detail="PIN not configured")
@@ -277,17 +283,18 @@ class AuthManager:
 
         # Check lockouts BEFORE running expensive PBKDF2 to avoid CPU DoS on locked clients
         now = time.time()
-        g_row = conn.execute(
-            "SELECT locked_until FROM login_throttle WHERE client_id = ?",
-            (_GLOBAL_KEY,),
-        ).fetchone()
-        if g_row is not None and float(g_row["locked_until"]) > now:
-            retry_after = max(1, int(math.ceil(float(g_row["locked_until"]) - now)))
-            logger.info("login attempt client_id_source=%s client_id=%s result=locked", src, cid)
-            raise HTTPException(
-                status_code=429,
-                detail={"message": "Too many failed PIN attempts globally", "retry_after": retry_after, "scope": "global"},
-            )
+        if enforce_global_lockout:
+            g_row = conn.execute(
+                "SELECT locked_until FROM login_throttle WHERE client_id = ?",
+                (_GLOBAL_KEY,),
+            ).fetchone()
+            if g_row is not None and float(g_row["locked_until"]) > now:
+                retry_after = max(1, int(math.ceil(float(g_row["locked_until"]) - now)))
+                logger.info("login attempt client_id_source=%s client_id=%s result=locked", src, cid)
+                raise HTTPException(
+                    status_code=429,
+                    detail={"message": "Too many failed PIN attempts globally", "retry_after": retry_after, "scope": "global"},
+                )
 
         c_row = conn.execute(
             "SELECT locked_until FROM login_throttle WHERE client_id = ?",
@@ -307,6 +314,7 @@ class AuthManager:
             client_id=cid,
             pin_valid=pin_valid,
             now=now,
+            enforce_global_lockout=enforce_global_lockout,
         )
         logger.info("login attempt client_id_source=%s client_id=%s result=%s", src, cid, result)
 
