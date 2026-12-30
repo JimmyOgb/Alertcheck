@@ -15,10 +15,10 @@
 
 ## The Real-World Problem
 
-At busy retail counters across Nigeria and West Africa, bank transfers have largely replaced cash—and created a costly everyday fraud problem:
+At busy retail counters across Nigeria and West Africa, bank transfers have largely replaced cash and created a costly everyday fraud problem:
 
 - **Fake & recycled transfer alerts:** Fraudsters show doctored transfer screenshots, forward edited WhatsApp/SMS credit alerts, or flash an older genuine receipt from earlier in the day to walk out with unpaid goods.
-- **The shop owner's dilemma:** Owners cannot hand counter staff their Paystack dashboard login or API secret key—doing so exposes full account balances, customer data, refunds, and payouts. Without dashboard access, attendants are forced to guess or wait on the owner to confirm every sale over WhatsApp.
+- **The shop owner's dilemma:** Owners cannot hand counter staff their Paystack dashboard login or API secret key doing so exposes full account balances, customer data, refunds, and payouts. Without dashboard access, attendants are forced to guess or wait on the owner to confirm every sale over WhatsApp.
 
 ---
 
